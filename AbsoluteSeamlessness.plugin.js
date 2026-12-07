@@ -1,0 +1,224 @@
+/**
+ * @name Absolute Seamlessness
+ * @author Someone
+ * @version 1.0.0
+ * @description Companion to the Absolute Seamlessness theme. Keeps right-click menu backgrounds lined up with your wallpaper, and lets you choose the text colours (click the cog).
+ * @source https://github.com/kmkm2op/absolute-seamlessness
+ * @website https://github.com/kmkm2op/absolute-seamlessness
+ */
+
+/*
+ * Copyright (C) 2026 Someone. Licensed under the GNU General Public License v2.0; see LICENSE in the repository.
+ */
+
+const PLUGIN = "AbsoluteSeamlessness";
+const COLOR_STYLE = `${PLUGIN}-text-colors`;
+const MENU_SELECTOR = '[class^="menu_"][role="menu"], [class^="submenu_"]';
+const MENU_VARS = ["--bd-menu-x", "--bd-menu-y", "--bd-menu-sx", "--bd-menu-sy"];
+
+// The theme's six text colours, brightest first. "fallback" is BasicBackground's own default,
+// used when the theme isn't enabled.
+const TEXT_COLORS = [
+    {
+        id: "textbrightest",
+        name: "Headings & selected items",
+        note: "Usernames, channel and server titles, the channel you're in, and anything you hover over. Hover and selection highlights use a faint version of this colour.",
+        fallback: "255, 255, 255"
+    },
+    {
+        id: "textbrighter",
+        name: "Message text",
+        note: "The text of messages and most other body text, plus most icons.",
+        fallback: "222, 222, 222"
+    },
+    {
+        id: "textbright",
+        name: "Buttons & secondary text",
+        note: "Button and tab labels, and secondary text such as descriptions.",
+        fallback: "200, 200, 200"
+    },
+    {
+        id: "textdark",
+        name: "Channel names",
+        note: "Channels in the channel list other than the one you're in, and their icons.",
+        fallback: "160, 160, 160"
+    },
+    {
+        id: "textdarker",
+        name: "Faded text",
+        note: "Timestamps, hints, placeholders and muted channels.",
+        fallback: "125, 125, 125"
+    },
+    {
+        id: "textdarkest",
+        name: "Darkest details",
+        note: "Rarely used, very low-emphasis text and underlines.",
+        fallback: "90, 90, 90"
+    }
+];
+
+// Quick picks shown under each colour: whites/greys plus soft tints that stay readable on wallpaper.
+const SWATCHES = [0xffffff, 0xe6e6e6, 0xc8c8c8, 0xa0a0a0, 0xffe0d6, 0xffc9b8, 0xfff2c4, 0xd9f5d0, 0xd2e6ff, 0xe8d9ff, 0xffd6ec];
+
+const toHex = rgb => {
+    const parts = (rgb.match(/\d+/g) || []).slice(0, 3).map(n => Math.min(255, +n));
+    if (parts.length < 3) return null;
+    return "#" + parts.map(n => n.toString(16).padStart(2, "0")).join("");
+};
+const toRgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(", ");
+const normalizeHex = value => {
+    if (typeof value === "number") return "#" + value.toString(16).padStart(6, "0");
+    if (typeof value !== "string") return null;
+    let hex = value.trim().toLowerCase();
+    if (/^#[0-9a-f]{3}$/.test(hex)) hex = "#" + [...hex.slice(1)].map(c => c + c).join("");
+    if (/^#[0-9a-f]{5}$/.test(hex)) hex = "#0" + hex.slice(1);
+    return /^#[0-9a-f]{6}$/.test(hex) ? hex : null;
+};
+
+module.exports = class AbsoluteSeamlessness {
+    start() {
+        this.applyTextColors();
+        this.startMenuAlign();
+    }
+
+    stop() {
+        BdApi.DOM.removeStyle(COLOR_STYLE);
+        this.stopMenuAlign();
+    }
+
+    // ---- Text colours ------------------------------------------------------------------------
+
+    loadTextColors() {
+        const saved = BdApi.Data.load(PLUGIN, "textColors");
+        return saved && typeof saved === "object" ? saved : {};
+    }
+
+    // The theme's own colours, read from its :root settings (not the user's overrides).
+    themeTextColors() {
+        const style = getComputedStyle(document.documentElement);
+        const out = {};
+        for (const color of TEXT_COLORS) {
+            out[color.id] = toHex(style.getPropertyValue(`--${color.id}`)) || toHex(color.fallback);
+        }
+        return out;
+    }
+
+    // BasicBackground reads each colour as var(--<name>_s, var(--<name>)), so setting the _s
+    // variable overrides the theme's value without editing the theme file.
+    applyTextColors() {
+        const saved = this.loadTextColors();
+        const lines = TEXT_COLORS
+            .filter(color => normalizeHex(saved[color.id]))
+            .map(color => `\t--${color.id}_s: ${toRgb(normalizeHex(saved[color.id]))};`);
+        if (lines.length) BdApi.DOM.addStyle(COLOR_STYLE, `:root {\n${lines.join("\n")}\n}`);
+        else BdApi.DOM.removeStyle(COLOR_STYLE);
+    }
+
+    setTextColor(id, value) {
+        const hex = normalizeHex(value);
+        if (!hex || !TEXT_COLORS.some(color => color.id === id)) return;
+        const saved = this.loadTextColors();
+        // Picking the theme's own colour clears the override, so later theme changes still apply.
+        if (hex === this.themeTextColors()[id]) delete saved[id];
+        else saved[id] = hex;
+        BdApi.Data.save(PLUGIN, "textColors", saved);
+        this.applyTextColors();
+    }
+
+    getSettingsPanel() {
+        const saved = this.loadTextColors();
+        const theme = this.themeTextColors();
+        return BdApi.UI.buildSettingsPanel({
+            settings: [
+                {
+                    type: "category",
+                    id: "text",
+                    name: "Text colours",
+                    collapsible: false,
+                    shown: true,
+                    settings: TEXT_COLORS.map(color => ({
+                        type: "color",
+                        id: color.id,
+                        name: color.name,
+                        note: color.note,
+                        value: normalizeHex(saved[color.id]) || theme[color.id],
+                        defaultColor: theme[color.id],
+                        colors: SWATCHES
+                    }))
+                },
+                {
+                    type: "button",
+                    id: "resetText",
+                    name: "Reset text colours",
+                    note: "Go back to the theme's colours. Close and reopen this window to see them.",
+                    children: "Reset",
+                    onClick: () => {
+                        BdApi.Data.save(PLUGIN, "textColors", {});
+                        this.applyTextColors();
+                        BdApi.UI.showToast("Text colours reset to the theme's colours", {type: "success"});
+                    }
+                }
+            ],
+            onChange: (category, id, value) => {
+                if (category === "text") this.setTextColor(id, value);
+            }
+        });
+    }
+
+    // ---- Right-click menu alignment ------------------------------------------------------------
+    // The theme draws each menu's wallpaper as a screen-sized copy shifted back by the menu's
+    // position (--bd-menu-x/y) and scale (--bd-menu-sx/sy, e.g. during open animations). Discord
+    // places menus with transforms, which plain CSS can't line up with, so measure them here.
+
+    startMenuAlign() {
+        this.frame = 0;
+        // Measure straight away (before the browser paints a newly opened menu), then keep tracking.
+        this.observer = new MutationObserver(() => {
+            this.updateMenus();
+            this.scheduleMenus();
+        });
+        this.observer.observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["style"]});
+        this.scheduleMenus();
+    }
+
+    stopMenuAlign() {
+        cancelAnimationFrame(this.frame);
+        this.frame = 0;
+        this.observer?.disconnect();
+        for (const menu of document.querySelectorAll(MENU_SELECTOR)) {
+            for (const name of MENU_VARS) menu.style.removeProperty(name);
+        }
+    }
+
+    // Menus can keep moving after they appear without any DOM change to trigger an update,
+    // so measure every frame while a menu is open.
+    scheduleMenus() {
+        if (this.frame) return;
+        const tick = () => {
+            this.frame = 0;
+            if (this.updateMenus()) this.frame = requestAnimationFrame(tick);
+        };
+        this.frame = requestAnimationFrame(tick);
+    }
+
+    updateMenus() {
+        const menus = document.querySelectorAll(MENU_SELECTOR);
+        for (const menu of menus) {
+            const rect = menu.getBoundingClientRect();
+            // Rendered size vs layout size = current scale from any transform
+            const sx = rect.width > 0 && menu.offsetWidth > 0 ? rect.width / menu.offsetWidth : 1;
+            const sy = rect.height > 0 && menu.offsetHeight > 0 ? rect.height / menu.offsetHeight : 1;
+            const values = {
+                "--bd-menu-x": `${rect.left}px`,
+                "--bd-menu-y": `${rect.top}px`,
+                "--bd-menu-sx": `${+sx.toFixed(5)}`,
+                "--bd-menu-sy": `${+sy.toFixed(5)}`
+            };
+            // Only write on change, otherwise our own style mutation would retrigger the observer forever.
+            for (const [name, value] of Object.entries(values)) {
+                if (menu.style.getPropertyValue(name) !== value) menu.style.setProperty(name, value);
+            }
+        }
+        return menus.length > 0;
+    }
+};

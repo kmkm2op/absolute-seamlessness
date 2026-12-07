@@ -1,0 +1,331 @@
+/*
+ * Absolute Seamlessness: style rules
+ * https://github.com/kmkm2op/absolute-seamlessness
+ *
+ * Loaded by AbsoluteSeamlessness.theme.css on top of BasicBackground by DevilBro (Mirco Wittrien),
+ * https://github.com/mwittrien/BetterDiscordAddons.
+ * BasicBackground: Copyright (C) 2016-2025 Mirco Wittrien.
+ * Absolute Seamlessness: Copyright (C) 2026 Someone.
+ * Licensed under the GNU General Public License v2.0; see LICENSE.
+ *
+ * Many selectors use Discord's hashed class names (e.g. menu_M3qk4j), which change when Discord
+ * updates. This file is served from GitHub Pages, so fixes reach everyone without reinstalling.
+ */
+
+/* Hides BasicBackground's "your version is outdated" banner; update the version here if
+   BasicBackground's version changes (the theme file itself never needs reinstalling). */
+:root {
+	--version1_0_5: none;
+}
+
+/* ==========================================================================
+   GLOBAL BACKGROUND TINT FIX
+   ========================================================================= */
+
+/* GLOBAL DARK OVERLAY PANE: Injects a 40% transparent dark screen directly over the wallpaper layer to smoothly dim the artwork everywhere */
+#app-mount::before,
+.bg__12180,
+[class*="bg_"] {
+    background-image: linear-gradient(rgba(0, 0, 0, 0.40), rgba(0, 0, 0, 0.40)) !important;
+    background-blend-mode: multiply !important;
+}
+/* Darkened Transparent User Profile */
+
+[class*="userProfileOuter"],
+[class*="userProfileInner"],
+[class*="userProfileModalInner"],
+[class*="user-profile-modal"],
+[class*="overlayBackground"],
+[class*="profile__"],
+[class*="container__"][class*="profile"] {
+    background: rgba(0, 0, 0, 0) !important; /* Adjust this value */
+    backdrop-filter: blur(3px) !important;
+}
+
+[class*="userProfileInner"]::before,
+[class*="userProfileModalInner"]::before {
+    display: none !important;
+}
+
+[class*="userProfileOuter"] {
+    box-shadow: none !important;
+}
+/* Transparent profile header */
+
+[class*="topSection"],
+[class*="header_"],
+[class*="banner_"],
+[class*="userProfileHeader"],
+[class*="headerBanner"] {
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+/* Remove profile card border */
+
+[class*="userProfileOuter"],
+[class*="userProfileInner"],
+[class*="userProfileModal"],
+[class*="userProfileModalInner"] {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+/* Remove the profile modal frame */
+
+[class*="focusLock"],
+[class*="layerContainer"] [class*="root"],
+[class*="modal"],
+[class*="root_"][class*="fullscreen"],
+[class*="userProfileModalOuter"],
+[class*="userProfileOuter"] {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Remove decorative frame */
+[class*="userProfileOuter"]::before,
+[class*="userProfileOuter"]::after,
+[class*="modal"]::before,
+[class*="modal"]::after {
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+}
+/* Make top bar transparent */
+[class*="bar"]::before,
+[class*="bar"]::after,
+[class*="title"]::before,
+[class*="title"]::after {
+    content: none !important;
+    display: none !important;
+}
+/* Hide the centre of the top bar (server icon and name / "DISCORD").
+   Matched by class prefix so it survives Discord renaming the hashed classes;
+   scoped to the app's top bar, which is the bar that also holds the trailing buttons. */
+#app-mount div[class^="bar_"]:has(> div[class^="trailing_"]) > div[class^="title_"] {
+    display: none !important;
+}
+/* no extra darkening on the top app bar (theme adds a fixed 10% on top of guildchanneltransparency) */
+#app-mount div[class^="bar_"]:has(> div[class^="title_"]) {
+    background-color: transparent !important;
+}
+
+/* bottom-left profile/voice panel - drop its own background copy and darkening so it matches */
+#app-mount [class^="panels_"],
+#app-mount [class^="panels_"] > *,
+#app-mount [class^="panels_"] [class^="container_"] {
+    background: transparent !important;
+}
+#app-mount [class^="panels_"]::before,
+#app-mount [class^="panels_"]::after {
+    display: none !important;
+}
+
+/* transparent left card in the full user profile (avatar and banner images stay) */
+.user-profile-modal-v2 [class^="profile_"] {
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+.user-profile-modal-v2 [class^="profile_"]::before {
+    background: transparent !important;
+}
+.user-profile-modal-v2 [class^="profile_"] [class^="banner_"] {
+    background-color: transparent !important; /* removes banner colour, keeps banner image */
+}
+
+
+/* Profile window and quick switcher ("Find or start a conversation", Ctrl+K) background: wallpaper copy with the main window's 40% tint (theme default
+   for pop-ups is 35%), feathered over the last 56px of each edge so it fades into whatever is
+   behind it. The tint is baked into the same layer as the wallpaper; fading two separate layers
+   at once leaves too little tint mid-fade, which shows as a bright halo.
+   Scoped to these two windows so Settings keeps the theme's own look; only the background is
+   masked, not the profile's text and widgets. */
+.root__KoJTP:has(.user-profile-modal-v2, .quickswitcher_a1DYes)::before,
+.container_dvN-MP:has(.user-profile-modal-v2, .quickswitcher_a1DYes)::before,
+.modal_sg1OPw:has(.user-profile-modal-v2, .quickswitcher_a1DYes)::before {
+    background: linear-gradient(rgba(0, 0, 0, 0.40), rgba(0, 0, 0, 0.40)), var(--popout_v) var(--popoutposition_v)/var(--popoutsize_v) !important;
+    background-attachment: fixed !important;
+    -webkit-mask-image:
+        linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent),
+        linear-gradient(to bottom, transparent, #000 56px, #000 calc(100% - 56px), transparent) !important;
+    -webkit-mask-composite: source-in !important;
+    mask-image:
+        linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent),
+        linear-gradient(to bottom, transparent, #000 56px, #000 calc(100% - 56px), transparent) !important;
+    mask-composite: intersect !important;
+}
+.root__KoJTP:has(.user-profile-modal-v2, .quickswitcher_a1DYes)::after,
+.container_dvN-MP:has(.user-profile-modal-v2, .quickswitcher_a1DYes)::after,
+.modal_sg1OPw:has(.user-profile-modal-v2, .quickswitcher_a1DYes)::after {
+    background-color: transparent !important;
+}
+/* Quick switcher: no outline ring or drop shadow, so the feathered edge isn't framed.
+   Discord also gives the modal frame around it a 1px border (.root__KoJTP), which sits on the
+   frame itself rather than the faded background layer. */
+#app-mount .quickswitcher_a1DYes,
+#app-mount .root__KoJTP:has(.quickswitcher_a1DYes),
+#app-mount .container_dvN-MP:has(.quickswitcher_a1DYes),
+#app-mount .modal_sg1OPw:has(.quickswitcher_a1DYes) {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+/* The quick switcher also paints its own wallpaper copy + 35% tint. The theme only hides that
+   inside .root__KoJTP; in the other frame types it stacks on the frame's feathered 40% layer
+   (~61% total). The frame already draws the background, so hide the inner copy in all of them. */
+:is(.root__KoJTP, .container_dvN-MP, .modal_sg1OPw) .quickswitcher_a1DYes::before,
+:is(.root__KoJTP, .container_dvN-MP, .modal_sg1OPw) .quickswitcher_a1DYes::after {
+    display: none !important;
+}
+
+/* Context menus: wallpaper aligned with the main window + same 40% tint.
+   Discord positions menus with transform, which breaks background-attachment: fixed, so the
+   Absolute Seamlessness plugin supplies each menu's screen position and scale (--bd-menu-x/y/sx/sy) and a
+   screen-sized wallpaper copy is shifted back by that amount (clipped by the menu). */
+.menu_M3qk4j,
+.submenu_M3qk4j {
+    position: relative !important;
+    overflow: hidden !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+}
+.menu_M3qk4j::before,
+.submenu_M3qk4j::before {
+    content: "" !important;
+    display: block !important;
+    position: absolute !important;
+    /* --bd-menu-sx/sy: the menu's current scale (e.g. mid open-animation); dividing by it and
+       scaling the copy back up keeps the wallpaper pinned to the screen while the menu zooms in */
+    left: calc(-1 * var(--bd-menu-x, 0px) / var(--bd-menu-sx, 1)) !important;
+    top: calc(-1 * var(--bd-menu-y, 0px) / var(--bd-menu-sy, 1)) !important;
+    transform: scale(calc(1 / var(--bd-menu-sx, 1)), calc(1 / var(--bd-menu-sy, 1))) !important;
+    transform-origin: 0 0 !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    max-width: none !important;
+    max-height: none !important;
+    background: linear-gradient(rgba(0, 0, 0, 0.40), rgba(0, 0, 0, 0.40)), var(--popout_v) var(--popoutposition_v)/var(--popoutsize_v) !important;
+    background-attachment: scroll !important;
+    pointer-events: none !important;
+    z-index: -1 !important;
+}
+.menu_M3qk4j::after,
+.submenu_M3qk4j::after,
+[class*="submenuPaddingContainer_"] .scroller_M3qk4j::before,
+[class*="submenuPaddingContainer_"] .scroller_M3qk4j::after {
+    display: none !important;
+}
+
+/* Settings: left navigation gets no extra tint, matching the right side */
+.sidebar_cR4ic2 {
+    background: transparent !important;
+}
+
+/* Chat date dividers ("5 November 2026"): the label paints its own wallpaper copy with only the
+   theme's 15% tint; add the 40% overlay too so it matches the chat (1 - 0.85 * 0.6 = 49%) */
+#app-mount [class^="content_"][class*="content_4TfzT5"]::after,
+#app-mount .content_4TfzT5::after {
+    background-color: rgba(0, 0, 0, 0.40) !important;
+}
+
+/* Emoji/sticker info popups (clicking a sticker or custom emoji): theme default is 35%, match the 40% used by menus and the profile window */
+#app-mount .popoutContainer_j9Vvzj::after,
+#app-mount .reactionTooltip_b49891::after {
+    background-color: rgba(0, 0, 0, 0.40) !important;
+}
+
+/* Message reactions and the add-reaction button: no background so they blend into the chat,
+   with a dark tint only on hover. Your own reactions get a light 15% tint and a thin accent outline so they
+   stay distinguishable. Both class sets Discord ships are covered. */
+#app-mount .reaction_MmKct8,
+#app-mount .reaction_UNkajC,
+#app-mount .reactionBtn_MmKct8,
+#app-mount .reactionBtn_UNkajC {
+    background-color: transparent !important;
+    border: 1px solid transparent !important;
+    border-radius: 8px !important;
+}
+#app-mount .reaction_MmKct8:hover,
+#app-mount .reaction_UNkajC:hover,
+#app-mount .reactionBtn_MmKct8:hover,
+#app-mount .reactionBtn_UNkajC:hover {
+    background-color: rgba(0, 0, 0, 0.30) !important;
+}
+#app-mount .reaction_MmKct8.reactionMe_MmKct8,
+#app-mount .reaction_UNkajC.reactionMe_UNkajC {
+    background-color: rgba(0, 0, 0, 0.15) !important;
+    border-color: rgba(var(--accentcolor_v), 0.6) !important;
+}
+#app-mount .reaction_MmKct8.reactionMe_MmKct8:hover,
+#app-mount .reaction_UNkajC.reactionMe_UNkajC:hover {
+    background-color: rgba(0, 0, 0, 0.30) !important;
+    border-color: rgb(var(--accentcolor_v)) !important;
+}
+
+/* Chat message hover / selected highlight: theme uses 30% when message boxes are off; lighter here */
+.message_SY_P2T.selected_SY_P2T,
+.mouse-mode .message_SY_P2T:hover,
+.mouse-mode.full-motion .message_SY_P2T:hover,
+.mouse-mode .wrapper_oITdBA:hover,
+.mouse-mode.full-motion .wrapper_oITdBA:hover {
+    background-color: rgba(0, 0, 0, 0.15) !important;
+}
+
+/* Server folders: no tint or outline behind closed folders (the mini-icon grid) or behind an
+   expanded folder's group, so both sit directly on the wallpaper. */
+#app-mount .folderPreviewWrapper_RTMSuZ,
+#app-mount .folderGroupBackground_RTMSuZ,
+#app-mount .folderGroupBackground_RTMSuZ.isHovering_RTMSuZ,
+#app-mount .isExpanded_RTMSuZ .folderGroupBackground_RTMSuZ {
+    background-color: transparent !important;
+}
+#app-mount .folderGroupBackground_RTMSuZ {
+    border-color: transparent !important;
+}
+/* Keep Discord's green highlight when dragging a server into an open folder */
+#app-mount .folderGroup_RTMSuZ[data-drop-hovering=true].isExpanded_RTMSuZ .folderGroupBackground_RTMSuZ {
+    background-color: var(--opacity-green-28) !important;
+    border-color: var(--status-positive) !important;
+}
+
+/* Chat bar (message box) and the reply / "say hi" bars stacked above it: theme default is 30% */
+#app-mount .themedBackground_2x8-Qn,
+#app-mount .stackedBars_2x8-Qn,
+.container_gmkdZC .banner_gmkdZC {
+    background: rgba(0, 0, 0, 0.22) !important;
+}
+#app-mount .inlineContainer_2x8-Qn .themedBackground_2x8-Qn {
+    background: transparent !important;
+}
+
+/* No outline or drop shadow around right-click menus, the small user profile popup, the inbox
+   (mentions / for you / unreads) and the BackgroundManager plugin's popup, which reuses the inbox's
+   messagesPopoutWrap class.
+   The theme draws a 1px dark ring plus a soft shadow, and Discord adds its own border/shadow;
+   !important is needed because Discord's popup rule has the same specificity as the theme's. */
+#app-mount .menu_M3qk4j,
+#app-mount .submenu_M3qk4j,
+#app-mount .outer_P1YEjQ.user-profile-popout,
+#app-mount .outer_P1YEjQ.user-profile-popout .inner_P1YEjQ,
+#app-mount .messagesPopoutWrap_6bgemo,
+#app-mount .recentMentionsPopout__95796,
+#app-mount .container_uTMZTY {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Server name dropdown: no open animation, so it pops up instantly like right-click menus.
+   Discord zooms it in from 1% size (.scale_ / .translate_ / .fade_ popout animators), which
+   briefly throws the aligned wallpaper copy off. */
+.full-motion :is(.scale_98D4cN, .translate_98D4cN):has(#guild-header-popout),
+.fade_98D4cN:has(#guild-header-popout) {
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+}
