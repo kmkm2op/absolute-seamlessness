@@ -1,7 +1,7 @@
 /**
  * @name Absolute Seamlessness
  * @author Someone
- * @version 1.1.1
+ * @version 1.1.2
  * @description Companion to the Absolute Seamlessness theme. Keeps right-click menu and tooltip backgrounds lined up with your wallpaper, and lets you choose the text colours (click the cog).
  * @source https://github.com/kmkm2op/absolute-seamlessness
  * @website https://github.com/kmkm2op/absolute-seamlessness
@@ -22,8 +22,9 @@ const MENU_SELECTOR = [
     '[data-mana-component="tooltip"]'
 ].join(", ");
 const MENU_VARS = ["--bd-menu-x", "--bd-menu-y", "--bd-menu-sx", "--bd-menu-sy"];
-// Discord renders menus, tooltips and other pop-ups into these containers.
-const LAYER_SELECTOR = '[class^="layerContainer_"], [class*=" layerContainer_"]';
+// Discord renders pop-ups into its layer containers, and right-click menus and the newer tooltips
+// into floating layers ([data-popover-layer], inside #popover-portal or a modal's own portal target).
+const LAYER_SELECTOR = '[class^="layerContainer_"], [class*=" layerContainer_"], #popover-portal, [data-popover-layer]';
 
 // The theme's six text colours, brightest first. "fallback" is BasicBackground's own default,
 // used when the theme isn't enabled.
@@ -183,8 +184,8 @@ module.exports = class AbsoluteSeamlessness {
         this.frame = 0;
         this.layers = new Set(document.querySelectorAll(LAYER_SELECTOR));
         // Measure straight away (before the browser paints a newly opened menu), then keep tracking.
-        // Menus and tooltips only appear inside the layer containers, so changes anywhere else in the
-        // app (chat, member list, ...) are ignored instead of searching the page on every update.
+        // Menus and tooltips only appear inside those layers, so changes anywhere else in the app
+        // (chat, member list, ...) are ignored instead of searching the page on every update.
         this.observer = new MutationObserver(records => {
             let relevant = false;
             for (const record of records) {
@@ -192,6 +193,13 @@ module.exports = class AbsoluteSeamlessness {
                 if (layer) {
                     this.layers.add(layer);
                     relevant = true;
+                }
+                // A new floating layer can be added to a portal target that isn't itself a layer
+                for (const node of record.addedNodes) {
+                    if (node.matches?.(LAYER_SELECTOR)) {
+                        this.layers.add(node);
+                        relevant = true;
+                    }
                 }
             }
             if (!relevant) return;
@@ -223,10 +231,14 @@ module.exports = class AbsoluteSeamlessness {
     }
 
     updateMenus() {
-        const menus = [];
+        // A Set, since a floating layer and the portal it's in can both be tracked
+        const menus = new Set();
         for (const layer of this.layers) {
-            if (layer.isConnected) menus.push(...layer.querySelectorAll(MENU_SELECTOR));
-            else this.layers.delete(layer);
+            if (!layer.isConnected) {
+                this.layers.delete(layer);
+                continue;
+            }
+            for (const menu of layer.querySelectorAll(MENU_SELECTOR)) menus.add(menu);
         }
         for (const menu of menus) {
             const rect = menu.getBoundingClientRect();
@@ -244,6 +256,6 @@ module.exports = class AbsoluteSeamlessness {
                 if (menu.style.getPropertyValue(name) !== value) menu.style.setProperty(name, value);
             }
         }
-        return menus.length > 0;
+        return menus.size > 0;
     }
 };
