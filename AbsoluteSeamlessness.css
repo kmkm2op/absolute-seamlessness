@@ -331,11 +331,22 @@
     box-shadow: none !important;
 }
 
-/* Server name dropdown: no open animation, so it pops up instantly like right-click menus.
-   Discord zooms it in from 1% size (.scale_ / .translate_ / .fade_ popout animators), which
-   briefly throws the aligned wallpaper copy off. */
-.full-motion :is(.scale_98D4cN, .translate_98D4cN):has(#guild-header-popout),
-.fade_98D4cN:has(#guild-header-popout) {
+/* Chat search popup (search options, recent searches and suggestions under the search bar):
+   BasicBackground leaves Discord's solid panel here. Draw the wallpaper lined up with the window plus
+   the same 40% tint as menus, with no outline or drop shadow. */
+#app-mount .container_cbVzxY {
+    background: linear-gradient(rgba(0, 0, 0, 0.40), rgba(0, 0, 0, 0.40)), var(--popout_v) var(--popoutposition_v)/var(--popoutsize_v) !important;
+    background-attachment: fixed !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Server name dropdown and chat search popup: no open animation, so they pop up instantly like
+   right-click menus. Discord zooms or slides them in (.scale_ / .translate_ / .fade_ popout
+   animators), which briefly throws the aligned wallpaper copy off. */
+.full-motion :is(.scale_98D4cN, .translate_98D4cN):has(#guild-header-popout, .container_cbVzxY),
+.fade_98D4cN:has(#guild-header-popout, .container_cbVzxY) {
     transition: none !important;
     transform: none !important;
     opacity: 1 !important;
