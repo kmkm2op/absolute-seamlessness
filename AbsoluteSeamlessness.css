@@ -22,12 +22,17 @@
    GLOBAL BACKGROUND TINT FIX
    ========================================================================= */
 
-/* GLOBAL DARK OVERLAY PANE: Injects a 40% transparent dark screen directly over the wallpaper layer to smoothly dim the artwork everywhere */
-#app-mount::before,
-.bg__12180,
-[class*="bg_"] {
-    background-image: linear-gradient(rgba(0, 0, 0, 0.40), rgba(0, 0, 0, 0.40)) !important;
-    background-blend-mode: multiply !important;
+/* 40% dark overlay over the wallpaper behind the whole app, matching the 40% baked into popups and menus.
+   Drawn once, as a layer on Discord's app background element (the div just before the app's layers),
+   so it sits on top of whichever wallpaper is showing: BasicBackground's own, or the BackgroundManager
+   plugin's image, which that plugin draws inside this element. Matched by class prefix as well, in case
+   Discord renames the hashed class. */
+#app-mount :is(.bg_Fd0FEH, [class^="bg_"]:has(+ [class^="layers_"]))::after {
+    content: "" !important;
+    position: absolute !important;
+    inset: 0 !important;
+    background: rgba(0, 0, 0, 0.40) !important;
+    pointer-events: none !important;
 }
 /* Darkened Transparent User Profile */
 
