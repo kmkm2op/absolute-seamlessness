@@ -1,8 +1,8 @@
 /**
  * @name Absolute Seamlessness
  * @author Someone
- * @version 1.0.0
- * @description Companion to the Absolute Seamlessness theme. Keeps right-click menu backgrounds lined up with your wallpaper, and lets you choose the text colours (click the cog).
+ * @version 1.1.0
+ * @description Companion to the Absolute Seamlessness theme. Keeps right-click menu and tooltip backgrounds lined up with your wallpaper, and lets you choose the text colours (click the cog).
  * @source https://github.com/kmkm2op/absolute-seamlessness
  * @website https://github.com/kmkm2op/absolute-seamlessness
  */
@@ -13,7 +13,14 @@
 
 const PLUGIN = "AbsoluteSeamlessness";
 const COLOR_STYLE = `${PLUGIN}-text-colors`;
-const MENU_SELECTOR = '[class^="menu_"][role="menu"], [class^="submenu_"]';
+// Right-click menus, plus neutral tooltips (older ones by their tooltip_ + position classes, newer ones
+// by data-mana-component; red/green/brand tooltips keep their colour, so aren't tracked).
+const MENU_SELECTOR = [
+    '[class^="menu_"][role="menu"]',
+    '[class^="submenu_"]',
+    '[class^="tooltip_"]:is([class*=" tooltipTop_"], [class*=" tooltipBottom_"], [class*=" tooltipLeft_"], [class*=" tooltipRight_"], [class*=" tooltipCenter_"]):not([class*=" tooltipRed_"], [class*=" tooltipGreen_"], [class*=" tooltipBrand_"])',
+    '[data-mana-component="tooltip"]'
+].join(", ");
 const MENU_VARS = ["--bd-menu-x", "--bd-menu-y", "--bd-menu-sx", "--bd-menu-sy"];
 
 // The theme's six text colours, brightest first. "fallback" is BasicBackground's own default,
@@ -165,10 +172,10 @@ module.exports = class AbsoluteSeamlessness {
         });
     }
 
-    // ---- Right-click menu alignment ------------------------------------------------------------
-    // The theme draws each menu's wallpaper as a screen-sized copy shifted back by the menu's
+    // ---- Right-click menu and tooltip alignment ------------------------------------------------
+    // The theme draws each menu's or tooltip's wallpaper as a screen-sized copy shifted back by its
     // position (--bd-menu-x/y) and scale (--bd-menu-sx/sy, e.g. during open animations). Discord
-    // places menus with transforms, which plain CSS can't line up with, so measure them here.
+    // places and animates them with transforms, which plain CSS can't line up with, so measure them here.
 
     startMenuAlign() {
         this.frame = 0;
@@ -190,8 +197,8 @@ module.exports = class AbsoluteSeamlessness {
         }
     }
 
-    // Menus can keep moving after they appear without any DOM change to trigger an update,
-    // so measure every frame while a menu is open.
+    // Menus and tooltips can keep moving after they appear without any DOM change to trigger an
+    // update, so measure every frame while one is open.
     scheduleMenus() {
         if (this.frame) return;
         const tick = () => {

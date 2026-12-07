@@ -212,19 +212,22 @@
     display: none !important;
 }
 
-/* Context menus: wallpaper aligned with the main window + the pop-up tint (--as-popup-bg above).
-   Discord positions menus with transform, which breaks background-attachment: fixed, so the
-   Absolute Seamlessness plugin supplies each menu's screen position and scale (--bd-menu-x/y/sx/sy) and a
-   screen-sized wallpaper copy is shifted back by that amount (clipped by the menu). */
+/* Context menus and tooltips: wallpaper aligned with the main window + the pop-up tint (--as-popup-bg above).
+   Discord positions menus with transform and zooms both in with one, which breaks
+   background-attachment: fixed, so the Absolute Seamlessness plugin supplies each one's screen
+   position and scale (--bd-menu-x/y/sx/sy) and a screen-sized wallpaper copy is shifted back by that
+   amount (clipped by the menu or tooltip). */
 .menu_M3qk4j,
-.submenu_M3qk4j {
+.submenu_M3qk4j,
+#app-mount :is([class^="tooltip_"]:is([class*=" tooltipTop_"], [class*=" tooltipBottom_"], [class*=" tooltipLeft_"], [class*=" tooltipRight_"], [class*=" tooltipCenter_"]):not([class*=" tooltipRed_"], [class*=" tooltipGreen_"], [class*=" tooltipBrand_"]), [data-mana-component="tooltip"]) {
     position: relative !important;
     overflow: hidden !important;
     background: transparent !important;
     backdrop-filter: none !important;
 }
 .menu_M3qk4j::before,
-.submenu_M3qk4j::before {
+.submenu_M3qk4j::before,
+#app-mount :is([class^="tooltip_"]:is([class*=" tooltipTop_"], [class*=" tooltipBottom_"], [class*=" tooltipLeft_"], [class*=" tooltipRight_"], [class*=" tooltipCenter_"]):not([class*=" tooltipRed_"], [class*=" tooltipGreen_"], [class*=" tooltipBrand_"]), [data-mana-component="tooltip"])::before {
     content: "" !important;
     display: block !important;
     position: absolute !important;
@@ -249,8 +252,28 @@
 .menu_M3qk4j::after,
 .submenu_M3qk4j::after,
 [class*="submenuPaddingContainer_"] .scroller_M3qk4j::before,
-[class*="submenuPaddingContainer_"] .scroller_M3qk4j::after {
+[class*="submenuPaddingContainer_"] .scroller_M3qk4j::after,
+#app-mount :is([class^="tooltip_"]:is([class*=" tooltipTop_"], [class*=" tooltipBottom_"], [class*=" tooltipLeft_"], [class*=" tooltipRight_"], [class*=" tooltipCenter_"]):not([class*=" tooltipRed_"], [class*=" tooltipGreen_"], [class*=" tooltipBrand_"]), [data-mana-component="tooltip"])::after {
     display: none !important;
+}
+/* Tooltips (hovering servers, the mute / deafen / settings buttons, ...): instead of BasicBackground's
+   accent colour or Discord's panel, the wallpaper as above, with no outline, shadow or arrow. Matched
+   without hashed class names: the older tooltips by their tooltip_ + position classes, the newer ones
+   by data-mana-component. Coloured tooltips (errors, confirmations, brand) keep their colour. */
+#app-mount :is([class^="tooltip_"]:is([class*=" tooltipTop_"], [class*=" tooltipBottom_"], [class*=" tooltipLeft_"], [class*=" tooltipRight_"], [class*=" tooltipCenter_"]):not([class*=" tooltipRed_"], [class*=" tooltipGreen_"], [class*=" tooltipBrand_"]), [data-mana-component="tooltip"]) {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    isolation: isolate !important;
+    color: var(--text-strong) !important;
+    text-shadow: none !important;
+}
+#app-mount :is([class^="tooltip_"]:is([class*=" tooltipTop_"], [class*=" tooltipBottom_"], [class*=" tooltipLeft_"], [class*=" tooltipRight_"], [class*=" tooltipCenter_"]):not([class*=" tooltipRed_"], [class*=" tooltipGreen_"], [class*=" tooltipBrand_"]), [data-mana-component="tooltip"]) :is([class^="tooltipPointer_"], [class*=" tooltipPointer_"], [class*="caretIcon_"]) {
+    display: none !important;
+}
+/* BasicBackground darkens links in its accent-coloured tooltips */
+#app-mount :is([class^="tooltip_"]:is([class*=" tooltipTop_"], [class*=" tooltipBottom_"], [class*=" tooltipLeft_"], [class*=" tooltipRight_"], [class*=" tooltipCenter_"]):not([class*=" tooltipRed_"], [class*=" tooltipGreen_"], [class*=" tooltipBrand_"]), [data-mana-component="tooltip"]) a {
+    filter: none !important;
 }
 
 /* Settings: left navigation gets no extra tint, matching the right side */

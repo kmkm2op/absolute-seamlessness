@@ -9,7 +9,7 @@ Built on [BasicBackground](https://github.com/mwittrien/BetterDiscordAddons/tree
 | | What it does | Where to get it |
 |---|---|---|
 | **Absolute Seamlessness** theme | The look itself | [`AbsoluteSeamlessness.theme.css`](https://raw.githubusercontent.com/kmkm2op/absolute-seamlessness/main/AbsoluteSeamlessness.theme.css) |
-| **Absolute Seamlessness** plugin | Lines up the wallpaper inside right-click menus, and adds text colour settings | [`AbsoluteSeamlessness.plugin.js`](https://raw.githubusercontent.com/kmkm2op/absolute-seamlessness/main/AbsoluteSeamlessness.plugin.js) |
+| **Absolute Seamlessness** plugin | Lines up the wallpaper inside right-click menus and tooltips, and adds text colour settings | [`AbsoluteSeamlessness.plugin.js`](https://raw.githubusercontent.com/kmkm2op/absolute-seamlessness/main/AbsoluteSeamlessness.plugin.js) |
 | **BackgroundManager** plugin (by Naru-kami) | Lets you pick your own wallpaper image | [BackgroundManager-plugin](https://github.com/Naru-kami/BackgroundManager-plugin) |
 
 ## Install
