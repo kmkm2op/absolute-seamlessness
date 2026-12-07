@@ -40,6 +40,18 @@
 #app-mount {
     background-color: transparent !important;
 }
+
+/* Background for pop-ups (menus, dropdowns, colour pickers, dialogs in Settings): the wallpaper plus a
+   tint matching what's behind them. That's the window's 40%, which User Settings also shows (it's
+   see-through to the blurred window), or the full-screen pages' own --transparencyalpha (15%) while
+   one is open (Server Settings and the like). Use it with background-attachment: fixed. */
+#app-mount {
+    --as-popup-tint: 0.40;
+    --as-popup-bg: linear-gradient(rgba(0, 0, 0, var(--as-popup-tint)), rgba(0, 0, 0, var(--as-popup-tint))), var(--popout_v) var(--popoutposition_v)/var(--popoutsize_v);
+}
+#app-mount:has(.layer_Fd0FEH ~ .layer_Fd0FEH) {
+    --as-popup-tint: var(--transparencyalpha_v);
+}
 /* Darkened Transparent User Profile */
 
 [class*="userProfileOuter"],
@@ -192,7 +204,7 @@
     display: none !important;
 }
 
-/* Context menus: wallpaper aligned with the main window + same 40% tint.
+/* Context menus: wallpaper aligned with the main window + the pop-up tint (--as-popup-bg above).
    Discord positions menus with transform, which breaks background-attachment: fixed, so the
    Absolute Seamlessness plugin supplies each menu's screen position and scale (--bd-menu-x/y/sx/sy) and a
    screen-sized wallpaper copy is shifted back by that amount (clipped by the menu). */
@@ -220,7 +232,7 @@
     height: 100vh !important;
     max-width: none !important;
     max-height: none !important;
-    background: linear-gradient(rgba(0, 0, 0, 0.40), rgba(0, 0, 0, 0.40)), var(--popout_v) var(--popoutposition_v)/var(--popoutsize_v) !important;
+    background: var(--as-popup-bg) !important;
     background-attachment: scroll !important;
     pointer-events: none !important;
     z-index: -1 !important;
@@ -331,15 +343,47 @@
     box-shadow: none !important;
 }
 
-/* Chat search popup (search options, recent searches and suggestions under the search bar):
-   BasicBackground leaves Discord's solid panel here. Draw the wallpaper lined up with the window plus
-   the same 40% tint as menus, with no outline or drop shadow. */
-#app-mount .container_cbVzxY {
-    background: linear-gradient(rgba(0, 0, 0, 0.40), rgba(0, 0, 0, 0.40)), var(--popout_v) var(--popoutposition_v)/var(--popoutsize_v) !important;
+/* Chat search popup (search options, recent searches and suggestions under the search bar),
+   dropdown lists and colour pickers: BasicBackground leaves Discord's solid panel on the search popup
+   and the newer colour picker, and the dropdown's wallpaper copy is lost to the [class*="bar"] rule
+   above (its class list includes scrollbarGutterStable_), leaving both see-through. Draw the wallpaper
+   lined up with the window plus the matching tint, with no outline or drop shadow. */
+#app-mount .container_cbVzxY,
+#app-mount .popout_uFkqU2,
+#app-mount :is(.customColorPicker_kYsWla, .customColorPicker_BorJ2C) {
+    background: var(--as-popup-bg) !important;
     background-attachment: fixed !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
+}
+#app-mount .popout_uFkqU2::before,
+#app-mount .popout_uFkqU2::after,
+#app-mount :is(.customColorPicker_kYsWla, .customColorPicker_BorJ2C)::before,
+#app-mount :is(.customColorPicker_kYsWla, .customColorPicker_BorJ2C)::after {
+    display: none !important;
+}
+/* Dropdown options: BasicBackground gives every option a 10% tint, which would darken the whole list
+   against its surroundings; keep it for hover/focus and the accent for the selected option only. */
+#app-mount .popout_uFkqU2 .option_uFkqU2:not([aria-selected="true"]):not(:hover):not(.focused_uFkqU2) {
+    background-color: transparent !important;
+}
+
+/* Dialogs opened in User Settings or Server Settings (e.g. Change Password, confirmations, this
+   plugin's settings): BasicBackground draws them with a 35% tint, a dark ring and a shadow, plus
+   Discord's own border. Use the pop-up background instead, with no ring, border or shadow. Settings
+   itself (.modal__F9ieB) and the profile window / quick switcher (styled above) are left alone. */
+#app-mount:has(.modal__F9ieB, .layer_Fd0FEH ~ .layer_Fd0FEH) :is(.root__KoJTP, .container_dvN-MP, .modal_sg1OPw, .bd-modal-root):not(.modal__F9ieB, .noBackground_jCEr5v, [class*="carouselModal"]):not(:has(.user-profile-modal-v2, .quickswitcher_a1DYes)) {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+#app-mount:has(.modal__F9ieB, .layer_Fd0FEH ~ .layer_Fd0FEH) :is(.root__KoJTP, .container_dvN-MP, .modal_sg1OPw, .bd-modal-root):not(.modal__F9ieB, .noBackground_jCEr5v, [class*="carouselModal"]):not(:has(.user-profile-modal-v2, .quickswitcher_a1DYes))::before {
+    background: var(--as-popup-bg) !important;
+    background-attachment: fixed !important;
+}
+#app-mount:has(.modal__F9ieB, .layer_Fd0FEH ~ .layer_Fd0FEH) :is(.root__KoJTP, .container_dvN-MP, .modal_sg1OPw, .bd-modal-root):not(.modal__F9ieB, .noBackground_jCEr5v, [class*="carouselModal"]):not(:has(.user-profile-modal-v2, .quickswitcher_a1DYes))::after {
+    background: transparent !important;
 }
 
 /* Server name dropdown and chat search popup: no open animation, so they pop up instantly like
