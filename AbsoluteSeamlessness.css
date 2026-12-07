@@ -34,6 +34,12 @@
     background: rgba(0, 0, 0, 0.40) !important;
     pointer-events: none !important;
 }
+/* BasicBackground also darkens the whole app by --transparencyalpha (15%) through #app-mount's own
+   background. A BackgroundManager image covers that layer, so it only showed without one, leaving the
+   main window darker than popups and menus (49% vs 40%). Drop it so the window is 40% either way. */
+#app-mount {
+    background-color: transparent !important;
+}
 /* Darkened Transparent User Profile */
 
 [class*="userProfileOuter"],
@@ -232,7 +238,7 @@
 }
 
 /* Chat date dividers ("5 November 2026"): the label paints its own wallpaper copy with only the
-   theme's 15% tint; add the 40% overlay too so it matches the chat (1 - 0.85 * 0.6 = 49%) */
+   theme's 15% tint; use the chat's 40% instead so it matches */
 #app-mount [class^="content_"][class*="content_4TfzT5"]::after,
 #app-mount .content_4TfzT5::after {
     background-color: rgba(0, 0, 0, 0.40) !important;
