@@ -1,7 +1,7 @@
 /**
  * @name Absolute Seamlessness
  * @author Someone
- * @version 1.1.0
+ * @version 1.1.1
  * @description Companion to the Absolute Seamlessness theme. Keeps right-click menu and tooltip backgrounds lined up with your wallpaper, and lets you choose the text colours (click the cog).
  * @source https://github.com/kmkm2op/absolute-seamlessness
  * @website https://github.com/kmkm2op/absolute-seamlessness
@@ -22,6 +22,8 @@ const MENU_SELECTOR = [
     '[data-mana-component="tooltip"]'
 ].join(", ");
 const MENU_VARS = ["--bd-menu-x", "--bd-menu-y", "--bd-menu-sx", "--bd-menu-sy"];
+// Discord renders menus, tooltips and other pop-ups into these containers.
+const LAYER_SELECTOR = '[class^="layerContainer_"], [class*=" layerContainer_"]';
 
 // The theme's six text colours, brightest first. "fallback" is BasicBackground's own default,
 // used when the theme isn't enabled.
@@ -179,8 +181,20 @@ module.exports = class AbsoluteSeamlessness {
 
     startMenuAlign() {
         this.frame = 0;
+        this.layers = new Set(document.querySelectorAll(LAYER_SELECTOR));
         // Measure straight away (before the browser paints a newly opened menu), then keep tracking.
-        this.observer = new MutationObserver(() => {
+        // Menus and tooltips only appear inside the layer containers, so changes anywhere else in the
+        // app (chat, member list, ...) are ignored instead of searching the page on every update.
+        this.observer = new MutationObserver(records => {
+            let relevant = false;
+            for (const record of records) {
+                const layer = record.target.closest?.(LAYER_SELECTOR);
+                if (layer) {
+                    this.layers.add(layer);
+                    relevant = true;
+                }
+            }
+            if (!relevant) return;
             this.updateMenus();
             this.scheduleMenus();
         });
@@ -209,7 +223,11 @@ module.exports = class AbsoluteSeamlessness {
     }
 
     updateMenus() {
-        const menus = document.querySelectorAll(MENU_SELECTOR);
+        const menus = [];
+        for (const layer of this.layers) {
+            if (layer.isConnected) menus.push(...layer.querySelectorAll(MENU_SELECTOR));
+            else this.layers.delete(layer);
+        }
         for (const menu of menus) {
             const rect = menu.getBoundingClientRect();
             // Rendered size vs layout size = current scale from any transform

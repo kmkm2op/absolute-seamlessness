@@ -18,6 +18,25 @@
 	--version1_0_5: none;
 }
 
+/* Performance: BasicBackground puts backdrop-filter: blur(--backgroundblur / --popoutblur) on ~64
+   layers, one of them covering the whole screen. At 0 they blur nothing but still cost almost as much
+   per frame as a real blur. While a setting is 0, make its variable invalid so those filters drop to
+   none; any other value (including BasicBackground's _s overrides) keeps the blur. */
+:root {
+	--as-backgroundblur: var(--backgroundblur_s, var(--backgroundblur));
+	--as-popoutblur: var(--popoutblur_s, var(--popoutblur));
+}
+@container style(--as-backgroundblur: 0) {
+	body {
+		--backgroundblur_v: none;
+	}
+}
+@container style(--as-popoutblur: 0) {
+	body {
+		--popoutblur_v: none;
+	}
+}
+
 /* ==========================================================================
    GLOBAL BACKGROUND TINT FIX
    ========================================================================= */
@@ -48,6 +67,7 @@
 #app-mount {
     --as-popup-tint: 0.40;
     --as-popup-blur: 0px;
+    --as-popup-filter: none;
     --as-popup-bg: linear-gradient(rgba(0, 0, 0, var(--as-popup-tint)), rgba(0, 0, 0, var(--as-popup-tint))), var(--popout_v) var(--popoutposition_v)/var(--popoutsize_v);
 }
 #app-mount:has(.layer_Fd0FEH ~ .layer_Fd0FEH) {
@@ -55,10 +75,11 @@
 }
 /* Where the backdrop blurs what's behind (User Settings, which is see-through to the window behind the
    backdrop, and dialogs over the full-screen pages), pop-ups blur their wallpaper by the same amount
-   (--backdropblur) so they match. */
+   (--backdropblur) so they match. Elsewhere there's no filter at all (even blur(0) costs a layer). */
 #app-mount:has(.modal__F9ieB),
 #app-mount:has(.layer_Fd0FEH ~ .layer_Fd0FEH):has(.layer_C_WHpX) {
     --as-popup-blur: var(--backdropblur_v);
+    --as-popup-filter: blur(var(--backdropblur_v));
 }
 /* Darkened Transparent User Profile */
 
@@ -245,7 +266,7 @@
     max-height: none !important;
     background: var(--as-popup-bg) !important;
     background-attachment: scroll !important;
-    filter: blur(var(--as-popup-blur)) !important;
+    filter: var(--as-popup-filter) !important;
     pointer-events: none !important;
     z-index: -1 !important;
 }
@@ -451,7 +472,7 @@
     max-height: none !important;
     background: var(--as-popup-bg) !important;
     background-attachment: fixed !important;
-    filter: blur(var(--as-popup-blur)) !important;
+    filter: var(--as-popup-filter) !important;
     clip-path: inset(calc(3 * var(--as-popup-blur)) round var(--as-popup-radius, 0px)) !important;
     border-radius: 0 !important;
     pointer-events: none !important;
