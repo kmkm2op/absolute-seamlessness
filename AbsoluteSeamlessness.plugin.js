@@ -1,8 +1,8 @@
 /**
  * @name Absolute Seamlessness
  * @author Someone
- * @version 1.1.2
- * @description Companion to the Absolute Seamlessness theme. Keeps right-click menu and tooltip backgrounds lined up with your wallpaper, and lets you choose the text colours (click the cog).
+ * @version 1.2.0
+ * @description Companion to the Absolute Seamlessness theme. Keeps right-click menu and tooltip backgrounds lined up with your wallpaper, shows link addresses in a matching tooltip instead of the system one, and lets you choose the text colours (click the cog).
  * @source https://github.com/kmkm2op/absolute-seamlessness
  * @website https://github.com/kmkm2op/absolute-seamlessness
  */
@@ -68,6 +68,9 @@ const TEXT_COLORS = [
 ];
 
 // Quick picks shown under each colour: whites/greys plus soft tints that stay readable on wallpaper.
+// How long to hover a link before its address shows, like the system tooltip it replaces
+const LINK_TOOLTIP_DELAY = 500;
+
 const SWATCHES = [0xffffff, 0xe6e6e6, 0xc8c8c8, 0xa0a0a0, 0xffe0d6, 0xffc9b8, 0xfff2c4, 0xd9f5d0, 0xd2e6ff, 0xe8d9ff, 0xffd6ec];
 
 const toHex = rgb => {
@@ -89,11 +92,13 @@ module.exports = class AbsoluteSeamlessness {
     start() {
         this.applyTextColors();
         this.startMenuAlign();
+        this.startLinkTooltips();
     }
 
     stop() {
         BdApi.DOM.removeStyle(COLOR_STYLE);
         this.stopMenuAlign();
+        this.stopLinkTooltips();
     }
 
     // ---- Text colours ------------------------------------------------------------------------
@@ -173,6 +178,89 @@ module.exports = class AbsoluteSeamlessness {
                 if (category === "text") this.setTextColor(id, value);
             }
         });
+    }
+
+    // ---- Link tooltips -------------------------------------------------------------------------
+    // Discord shows a link's address with the system tooltip (the title attribute), which themes
+    // can't style. While a link is hovered, take its title off so that doesn't appear, and show the
+    // address in a tooltip of our own that the theme draws like the others; put the title back after.
+
+    startLinkTooltips() {
+        this.onLinkOver = event => {
+            const link = event.target.closest?.("a[href][title]");
+            if (!link || link === this.link || !link.closest("#app-mount")) return;
+            this.releaseLink();
+            const title = link.getAttribute("title");
+            if (!title?.trim()) return;
+            link.removeAttribute("title");
+            link.addEventListener("mousemove", this.onLinkMove, {passive: true});
+            this.link = link;
+            this.linkTitle = title;
+            this.mouse = {x: event.clientX, y: event.clientY};
+            this.linkTimer = setTimeout(() => this.showLinkTooltip(), LINK_TOOLTIP_DELAY);
+        };
+        this.onLinkMove = event => {
+            if (!this.linkLayer) this.mouse = {x: event.clientX, y: event.clientY};
+        };
+        this.onLinkOut = event => {
+            if (this.link && !this.link.contains(event.relatedTarget)) this.releaseLink();
+        };
+        // Like the system tooltip: gone on click, scroll or key press, and not back until the next hover
+        this.onLinkDismiss = () => this.hideLinkTooltip();
+        document.addEventListener("mouseover", this.onLinkOver, true);
+        document.addEventListener("mouseout", this.onLinkOut, true);
+        for (const type of ["mousedown", "wheel", "keydown", "scroll"]) document.addEventListener(type, this.onLinkDismiss, {capture: true, passive: true});
+        window.addEventListener("blur", this.onLinkDismiss);
+    }
+
+    stopLinkTooltips() {
+        this.releaseLink();
+        document.removeEventListener("mouseover", this.onLinkOver, true);
+        document.removeEventListener("mouseout", this.onLinkOut, true);
+        for (const type of ["mousedown", "wheel", "keydown", "scroll"]) document.removeEventListener(type, this.onLinkDismiss, {capture: true});
+        window.removeEventListener("blur", this.onLinkDismiss);
+    }
+
+    showLinkTooltip() {
+        const mount = document.getElementById("app-mount");
+        if (!this.link?.isConnected || !mount) return;
+        const layer = document.createElement("div");
+        layer.className = "as-link-tooltip-layer";
+        const tooltip = document.createElement("div");
+        tooltip.className = "as-link-tooltip";
+        tooltip.setAttribute("role", "tooltip");
+        tooltip.textContent = this.linkTitle;
+        layer.appendChild(tooltip);
+        layer.style.visibility = "hidden";
+        mount.appendChild(layer);
+        // Below the cursor like the system tooltip, flipped above / moved left to stay on screen
+        const {width, height} = tooltip.getBoundingClientRect();
+        let x = this.mouse.x;
+        let y = this.mouse.y + 20;
+        if (x + width > innerWidth - 8) x = Math.max(8, innerWidth - 8 - width);
+        if (y + height > innerHeight - 8) y = Math.max(8, this.mouse.y - 8 - height);
+        layer.style.left = `${Math.round(x)}px`;
+        layer.style.top = `${Math.round(y)}px`;
+        // Where the theme lines up the wallpaper copy (see the menu alignment below)
+        const rect = tooltip.getBoundingClientRect();
+        tooltip.style.setProperty("--bd-menu-x", `${rect.left}px`);
+        tooltip.style.setProperty("--bd-menu-y", `${rect.top}px`);
+        layer.style.visibility = "";
+        this.linkLayer = layer;
+    }
+
+    hideLinkTooltip() {
+        clearTimeout(this.linkTimer);
+        this.linkLayer?.remove();
+        this.linkLayer = null;
+    }
+
+    releaseLink() {
+        this.hideLinkTooltip();
+        if (!this.link) return;
+        if (!this.link.hasAttribute("title")) this.link.setAttribute("title", this.linkTitle);
+        this.link.removeEventListener("mousemove", this.onLinkMove);
+        this.link = null;
     }
 
     // ---- Right-click menu and tooltip alignment ------------------------------------------------
