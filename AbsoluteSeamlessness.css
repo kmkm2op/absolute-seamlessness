@@ -47,10 +47,18 @@
    one is open (Server Settings and the like). Use it with background-attachment: fixed. */
 #app-mount {
     --as-popup-tint: 0.40;
+    --as-popup-blur: 0px;
     --as-popup-bg: linear-gradient(rgba(0, 0, 0, var(--as-popup-tint)), rgba(0, 0, 0, var(--as-popup-tint))), var(--popout_v) var(--popoutposition_v)/var(--popoutsize_v);
 }
 #app-mount:has(.layer_Fd0FEH ~ .layer_Fd0FEH) {
     --as-popup-tint: var(--transparencyalpha_v);
+}
+/* Where the backdrop blurs what's behind (User Settings, which is see-through to the window behind the
+   backdrop, and dialogs over the full-screen pages), pop-ups blur their wallpaper by the same amount
+   (--backdropblur) so they match. */
+#app-mount:has(.modal__F9ieB),
+#app-mount:has(.layer_Fd0FEH ~ .layer_Fd0FEH):has(.layer_C_WHpX) {
+    --as-popup-blur: var(--backdropblur_v);
 }
 /* Darkened Transparent User Profile */
 
@@ -234,6 +242,7 @@
     max-height: none !important;
     background: var(--as-popup-bg) !important;
     background-attachment: scroll !important;
+    filter: blur(var(--as-popup-blur)) !important;
     pointer-events: none !important;
     z-index: -1 !important;
 }
@@ -343,25 +352,46 @@
     box-shadow: none !important;
 }
 
-/* Chat search popup (search options, recent searches and suggestions under the search bar),
-   dropdown lists and colour pickers: BasicBackground leaves Discord's solid panel on the search popup
-   and the newer colour picker, and the dropdown's wallpaper copy is lost to the [class*="bar"] rule
-   above (its class list includes scrollbarGutterStable_), leaving both see-through. Draw the wallpaper
-   lined up with the window plus the matching tint, with no outline or drop shadow. */
-#app-mount .container_cbVzxY,
-#app-mount .popout_uFkqU2,
-#app-mount :is(.customColorPicker_kYsWla, .customColorPicker_BorJ2C) {
+/* Chat search popup (search options, recent searches and suggestions under the search bar):
+   BasicBackground leaves Discord's solid panel here. Draw the wallpaper lined up with the window plus
+   the matching tint, with no outline or drop shadow. */
+#app-mount .container_cbVzxY {
     background: var(--as-popup-bg) !important;
     background-attachment: fixed !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
 }
+
+/* Dropdown lists and colour pickers: the dropdown's wallpaper copy is lost to the [class*="bar"] rule
+   above (its class list includes scrollbarGutterStable_) and BasicBackground doesn't style the newer
+   colour picker, leaving both see-through. Draw the pop-up background on a layer behind them (behind
+   the dropdown's wrapper, since the list itself scrolls), with no outline or drop shadow. */
+#app-mount .popout_uFkqU2,
+#app-mount :is(.customColorPicker_kYsWla, .customColorPicker_BorJ2C) {
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
 #app-mount .popout_uFkqU2::before,
 #app-mount .popout_uFkqU2::after,
-#app-mount :is(.customColorPicker_kYsWla, .customColorPicker_BorJ2C)::before,
 #app-mount :is(.customColorPicker_kYsWla, .customColorPicker_BorJ2C)::after {
     display: none !important;
+}
+#app-mount :is(.customColorPicker_kYsWla, .customColorPicker_BorJ2C) {
+    position: relative !important;
+    isolation: isolate !important;
+    --as-popup-radius: 4px;
+}
+#app-mount .layer_VVADeK:has(> .popout_uFkqU2) {
+    isolation: isolate !important;
+    --as-popup-radius: 8px;
+}
+#app-mount :is(.customColorPicker_kYsWla, .customColorPicker_BorJ2C)::before,
+#app-mount .layer_VVADeK:has(> .popout_uFkqU2)::before {
+    content: "" !important;
+    display: block !important;
 }
 /* Dropdown options: BasicBackground gives every option a 10% tint, which would darken the whole list
    against its surroundings; keep it for hover/focus and the accent for the selected option only. */
@@ -377,13 +407,39 @@
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
-}
-#app-mount:has(.modal__F9ieB, .layer_Fd0FEH ~ .layer_Fd0FEH) :is(.root__KoJTP, .container_dvN-MP, .modal_sg1OPw, .bd-modal-root):not(.modal__F9ieB, .noBackground_jCEr5v, [class*="carouselModal"]):not(:has(.user-profile-modal-v2, .quickswitcher_a1DYes))::before {
-    background: var(--as-popup-bg) !important;
-    background-attachment: fixed !important;
+    isolation: isolate !important;
+    --as-popup-radius: var(--custom-border-radius, 8px);
 }
 #app-mount:has(.modal__F9ieB, .layer_Fd0FEH ~ .layer_Fd0FEH) :is(.root__KoJTP, .container_dvN-MP, .modal_sg1OPw, .bd-modal-root):not(.modal__F9ieB, .noBackground_jCEr5v, [class*="carouselModal"]):not(:has(.user-profile-modal-v2, .quickswitcher_a1DYes))::after {
     background: transparent !important;
+}
+
+/* The wallpaper layer behind dropdowns, colour pickers and dialogs. It's blurred on its own, so the
+   pop-up's text stays sharp, and drawn 3x the blur radius past each edge then clipped back, so the
+   blur doesn't fade out towards the edges. */
+#app-mount :is(.customColorPicker_kYsWla, .customColorPicker_BorJ2C)::before,
+#app-mount .layer_VVADeK:has(> .popout_uFkqU2)::before,
+#app-mount:has(.modal__F9ieB, .layer_Fd0FEH ~ .layer_Fd0FEH) :is(.root__KoJTP, .container_dvN-MP, .modal_sg1OPw, .bd-modal-root):not(.modal__F9ieB, .noBackground_jCEr5v, [class*="carouselModal"]):not(:has(.user-profile-modal-v2, .quickswitcher_a1DYes))::before {
+    position: absolute !important;
+    inset: calc(-3 * var(--as-popup-blur)) !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    background: var(--as-popup-bg) !important;
+    background-attachment: fixed !important;
+    filter: blur(var(--as-popup-blur)) !important;
+    clip-path: inset(calc(3 * var(--as-popup-blur)) round var(--as-popup-radius, 0px)) !important;
+    border-radius: 0 !important;
+    pointer-events: none !important;
+    z-index: -1 !important;
+}
+/* The dropdown list sits 8px below (or above) its select, inside the wrapper */
+#app-mount .layer_VVADeK:has(> .popout_uFkqU2:not(.popoutPositionTop_uFkqU2))::before {
+    top: calc(8px - 3 * var(--as-popup-blur)) !important;
+}
+#app-mount .layer_VVADeK:has(> .popout_uFkqU2.popoutPositionTop_uFkqU2)::before {
+    bottom: calc(8px - 3 * var(--as-popup-blur)) !important;
 }
 
 /* Server name dropdown and chat search popup: no open animation, so they pop up instantly like
