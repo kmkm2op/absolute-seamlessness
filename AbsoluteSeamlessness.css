@@ -73,11 +73,11 @@
 #app-mount:has(.layer_Fd0FEH ~ .layer_Fd0FEH) {
     --as-popup-tint: var(--transparencyalpha_v);
 }
-/* Where the backdrop blurs what's behind (User Settings, which is see-through to the window behind the
-   backdrop, and dialogs over the full-screen pages), pop-ups blur their wallpaper by the same amount
-   (--backdropblur) so they match. Elsewhere there's no filter at all (even blur(0) costs a layer). */
-#app-mount:has(.modal__F9ieB),
-#app-mount:has(.layer_Fd0FEH ~ .layer_Fd0FEH):has(.layer_C_WHpX) {
+/* While a modal's backdrop (.scrim_) is up, BasicBackground blurs everything behind it by --backdropblur:
+   User Settings (see-through to the window behind it), an opened image, dialogs, etc. Pop-ups opened then
+   (e.g. right-clicking the opened image) blur their wallpaper by the same amount so they match.
+   Elsewhere there's no filter at all (even blur(0) costs a layer). */
+#app-mount:has(.scrim_od1dl1) {
     --as-popup-blur: var(--backdropblur_v);
     --as-popup-filter: blur(var(--backdropblur_v));
 }
