@@ -1,0 +1,516 @@
+/*
+ * Seamless Dark Theme (formerly Absolute Seamlessness): style rules
+ * https://github.com/kmkm2op/absolute-seamlessness
+ *
+ * Loaded by SeamlessDarkTheme.theme.css on top of BasicBackground by DevilBro (Mirco Wittrien),
+ * https://github.com/mwittrien/BetterDiscordAddons.
+ * BasicBackground: Copyright (C) 2016-2025 Mirco Wittrien.
+ * Seamless Dark Theme: Copyright (C) 2026 Someone.
+ * Licensed under the GNU General Public License v2.0; see LICENSE.
+ *
+ * Many selectors use Discord's hashed class names (e.g. menu_M3qk4j), which change when Discord
+ * updates. This file is served from GitHub Pages, so fixes reach everyone without reinstalling.
+ */
+
+/* Hides BasicBackground's "your version is outdated" banner; update the version here if
+   BasicBackground's version changes (the theme file itself never needs reinstalling). */
+:root {
+	--version1_0_5: none;
+}
+
+/* Performance: BasicBackground puts backdrop-filter: blur(--backgroundblur / --popoutblur) on ~64
+   layers, one of them covering the whole screen. At 0 they blur nothing but still cost almost as much
+   per frame as a real blur. While a setting is 0, make its variable invalid so those filters drop to
+   none; any other value (including BasicBackground's _s overrides) keeps the blur. */
+:root {
+	--as-backgroundblur: var(--backgroundblur_s, var(--backgroundblur));
+	--as-popoutblur: var(--popoutblur_s, var(--popoutblur));
+}
+@container style(--as-backgroundblur: 0) {
+	body {
+		--backgroundblur_v: none;
+	}
+}
+@container style(--as-popoutblur: 0) {
+	body {
+		--popoutblur_v: none;
+	}
+}
+
+/* ==========================================================================
+   GLOBAL BACKGROUND TINT FIX
+   ========================================================================= */
+
+/* 40% dark overlay over the wallpaper behind the whole app, matching the 40% baked into popups and menus.
+   Drawn once, as a layer on Discord's app background element (the div just before the app's layers),
+   so it sits on top of whichever wallpaper is showing: BasicBackground's own, or the BackgroundManager
+   plugin's image, which that plugin draws inside this element. Matched by class prefix as well, in case
+   Discord renames the hashed class. */
+#app-mount :is(.bg_Fd0FEH, [class^="bg_"]:has(+ [class^="layers_"]))::after {
+    content: "" !important;
+    position: absolute !important;
+    inset: 0 !important;
+    background: rgba(0, 0, 0, 0.40) !important;
+    pointer-events: none !important;
+}
+/* BasicBackground also darkens the whole app by --transparencyalpha (15%) through #app-mount's own
+   background. A BackgroundManager image covers that layer, so it only showed without one, leaving the
+   main window darker than popups and menus (49% vs 40%). Drop it so the window is 40% either way. */
+#app-mount {
+    background-color: transparent !important;
+}
+
+/* Background for pop-ups (menus, dropdowns, colour pickers, dialogs in Settings): the wallpaper plus a
+   tint matching what's behind them. That's the window's 40%, which User Settings also shows (it's
+   see-through to the blurred window), or the full-screen pages' own --transparencyalpha (15%) while
+   one is open (Server Settings and the like). Use it with background-attachment: fixed. */
+#app-mount {
+    --as-popup-tint: 0.40;
+    --as-popup-blur: 0px;
+    --as-popup-filter: none;
+    --as-popup-bg: linear-gradient(rgba(0, 0, 0, var(--as-popup-tint)), rgba(0, 0, 0, var(--as-popup-tint))), var(--popout_v) var(--popoutposition_v)/var(--popoutsize_v);
+}
+#app-mount:has(.layer_Fd0FEH ~ .layer_Fd0FEH) {
+    --as-popup-tint: var(--transparencyalpha_v);
+}
+/* While a modal's backdrop (.scrim_) is up, BasicBackground blurs everything behind it by --backdropblur:
+   User Settings (see-through to the window behind it), an opened image, dialogs, etc. Pop-ups opened then
+   (e.g. right-clicking the opened image) blur their wallpaper by the same amount so they match.
+   Elsewhere there's no filter at all (even blur(0) costs a layer). */
+#app-mount:has(.scrim_od1dl1) {
+    --as-popup-blur: var(--backdropblur_v);
+    --as-popup-filter: blur(var(--backdropblur_v));
+}
+/* Darkened Transparent User Profile */
+
+[class*="userProfileOuter"],
+[class*="userProfileInner"],
+[class*="userProfileModalInner"],
+[class*="user-profile-modal"],
+[class*="overlayBackground"],
+[class*="profile__"],
+[class*="container__"][class*="profile"] {
+    background: rgba(0, 0, 0, 0) !important; /* Adjust this value */
+    backdrop-filter: blur(3px) !important;
+}
+
+[class*="userProfileInner"]::before,
+[class*="userProfileModalInner"]::before {
+    display: none !important;
+}
+
+[class*="userProfileOuter"] {
+    box-shadow: none !important;
+}
+/* Transparent profile header */
+
+[class*="topSection"],
+[class*="header_"],
+[class*="banner_"],
+[class*="userProfileHeader"],
+[class*="headerBanner"] {
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+/* Remove profile card border */
+
+[class*="userProfileOuter"],
+[class*="userProfileInner"],
+[class*="userProfileModal"],
+[class*="userProfileModalInner"] {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+/* Remove the profile modal frame */
+
+[class*="focusLock"],
+[class*="layerContainer"] [class*="root"],
+[class*="modal"],
+[class*="root_"][class*="fullscreen"],
+[class*="userProfileModalOuter"],
+[class*="userProfileOuter"] {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Remove decorative frame */
+[class*="userProfileOuter"]::before,
+[class*="userProfileOuter"]::after,
+[class*="modal"]::before,
+[class*="modal"]::after {
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+}
+/* Make top bar transparent */
+[class*="bar"]::before,
+[class*="bar"]::after,
+[class*="title"]::before,
+[class*="title"]::after {
+    content: none !important;
+    display: none !important;
+}
+/* Hide the centre of the top bar (server icon and name / "DISCORD").
+   Matched by class prefix so it survives Discord renaming the hashed classes;
+   scoped to the app's top bar, which is the bar that also holds the trailing buttons. */
+#app-mount div[class^="bar_"]:has(> div[class^="trailing_"]) > div[class^="title_"] {
+    display: none !important;
+}
+/* no extra darkening on the top app bar (theme adds a fixed 10% on top of guildchanneltransparency) */
+#app-mount div[class^="bar_"]:has(> div[class^="title_"]) {
+    background-color: transparent !important;
+}
+
+/* bottom-left profile/voice panel - drop its own background copy and darkening so it matches */
+#app-mount [class^="panels_"],
+#app-mount [class^="panels_"] > *,
+#app-mount [class^="panels_"] [class^="container_"] {
+    background: transparent !important;
+}
+#app-mount [class^="panels_"]::before,
+#app-mount [class^="panels_"]::after {
+    display: none !important;
+}
+
+/* transparent left card in the full user profile (avatar and banner images stay) */
+.user-profile-modal-v2 [class^="profile_"] {
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+.user-profile-modal-v2 [class^="profile_"]::before {
+    background: transparent !important;
+}
+.user-profile-modal-v2 [class^="profile_"] [class^="banner_"] {
+    background-color: transparent !important; /* removes banner colour, keeps banner image */
+}
+
+
+/* Profile window and quick switcher ("Find or start a conversation", Ctrl+K) background: wallpaper copy with the main window's 40% tint (theme default
+   for pop-ups is 35%), feathered over the last 56px of each edge so it fades into whatever is
+   behind it. The tint is baked into the same layer as the wallpaper; fading two separate layers
+   at once leaves too little tint mid-fade, which shows as a bright halo.
+   Scoped to these two windows so Settings keeps the theme's own look; only the background is
+   masked, not the profile's text and widgets. */
+.root__KoJTP:has(.user-profile-modal-v2, .quickswitcher_a1DYes)::before,
+.container_dvN-MP:has(.user-profile-modal-v2, .quickswitcher_a1DYes)::before,
+.modal_sg1OPw:has(.user-profile-modal-v2, .quickswitcher_a1DYes)::before {
+    background: linear-gradient(rgba(0, 0, 0, 0.40), rgba(0, 0, 0, 0.40)), var(--popout_v) var(--popoutposition_v)/var(--popoutsize_v) !important;
+    background-attachment: fixed !important;
+    -webkit-mask-image:
+        linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent),
+        linear-gradient(to bottom, transparent, #000 56px, #000 calc(100% - 56px), transparent) !important;
+    -webkit-mask-composite: source-in !important;
+    mask-image:
+        linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent),
+        linear-gradient(to bottom, transparent, #000 56px, #000 calc(100% - 56px), transparent) !important;
+    mask-composite: intersect !important;
+}
+.root__KoJTP:has(.user-profile-modal-v2, .quickswitcher_a1DYes)::after,
+.container_dvN-MP:has(.user-profile-modal-v2, .quickswitcher_a1DYes)::after,
+.modal_sg1OPw:has(.user-profile-modal-v2, .quickswitcher_a1DYes)::after {
+    background-color: transparent !important;
+}
+/* Quick switcher: no outline ring or drop shadow, so the feathered edge isn't framed.
+   Discord also gives the modal frame around it a 1px border (.root__KoJTP), which sits on the
+   frame itself rather than the faded background layer. */
+#app-mount .quickswitcher_a1DYes,
+#app-mount .root__KoJTP:has(.quickswitcher_a1DYes),
+#app-mount .container_dvN-MP:has(.quickswitcher_a1DYes),
+#app-mount .modal_sg1OPw:has(.quickswitcher_a1DYes) {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+/* The quick switcher also paints its own wallpaper copy + 35% tint. The theme only hides that
+   inside .root__KoJTP; in the other frame types it stacks on the frame's feathered 40% layer
+   (~61% total). The frame already draws the background, so hide the inner copy in all of them. */
+:is(.root__KoJTP, .container_dvN-MP, .modal_sg1OPw) .quickswitcher_a1DYes::before,
+:is(.root__KoJTP, .container_dvN-MP, .modal_sg1OPw) .quickswitcher_a1DYes::after {
+    display: none !important;
+}
+
+/* Context menus and tooltips: wallpaper aligned with the main window + the pop-up tint (--as-popup-bg above).
+   Discord positions menus with transform and zooms both in with one, which breaks
+   background-attachment: fixed, so the Seamless Dark Theme plugin supplies each one's screen
+   position and scale (--bd-menu-x/y/sx/sy) and a screen-sized wallpaper copy is shifted back by that
+   amount (clipped by the menu or tooltip). */
+.menu_M3qk4j,
+.submenu_M3qk4j,
+#app-mount :is([class^="tooltip_"]:is([class*=" tooltipTop_"], [class*=" tooltipBottom_"], [class*=" tooltipLeft_"], [class*=" tooltipRight_"], [class*=" tooltipCenter_"]):not([class*=" tooltipRed_"], [class*=" tooltipGreen_"], [class*=" tooltipBrand_"]), [data-mana-component="tooltip"], .as-link-tooltip) {
+    position: relative !important;
+    overflow: hidden !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+}
+.menu_M3qk4j::before,
+.submenu_M3qk4j::before,
+#app-mount :is([class^="tooltip_"]:is([class*=" tooltipTop_"], [class*=" tooltipBottom_"], [class*=" tooltipLeft_"], [class*=" tooltipRight_"], [class*=" tooltipCenter_"]):not([class*=" tooltipRed_"], [class*=" tooltipGreen_"], [class*=" tooltipBrand_"]), [data-mana-component="tooltip"], .as-link-tooltip)::before {
+    content: "" !important;
+    display: block !important;
+    position: absolute !important;
+    /* --bd-menu-sx/sy: the menu's current scale (e.g. mid open-animation); dividing by it and
+       scaling the copy back up keeps the wallpaper pinned to the screen while the menu zooms in */
+    left: calc(-1 * var(--bd-menu-x, 0px) / var(--bd-menu-sx, 1)) !important;
+    top: calc(-1 * var(--bd-menu-y, 0px) / var(--bd-menu-sy, 1)) !important;
+    transform: scale(calc(1 / var(--bd-menu-sx, 1)), calc(1 / var(--bd-menu-sy, 1))) !important;
+    transform-origin: 0 0 !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    max-width: none !important;
+    max-height: none !important;
+    background: var(--as-popup-bg) !important;
+    background-attachment: scroll !important;
+    filter: var(--as-popup-filter) !important;
+    pointer-events: none !important;
+    z-index: -1 !important;
+}
+.menu_M3qk4j::after,
+.submenu_M3qk4j::after,
+[class*="submenuPaddingContainer_"] .scroller_M3qk4j::before,
+[class*="submenuPaddingContainer_"] .scroller_M3qk4j::after,
+#app-mount :is([class^="tooltip_"]:is([class*=" tooltipTop_"], [class*=" tooltipBottom_"], [class*=" tooltipLeft_"], [class*=" tooltipRight_"], [class*=" tooltipCenter_"]):not([class*=" tooltipRed_"], [class*=" tooltipGreen_"], [class*=" tooltipBrand_"]), [data-mana-component="tooltip"], .as-link-tooltip)::after {
+    display: none !important;
+}
+/* Tooltips (hovering servers, the mute / deafen / settings buttons, ...): instead of BasicBackground's
+   accent colour or Discord's panel, the wallpaper as above, with no outline, shadow or arrow. Matched
+   without hashed class names: the older tooltips by their tooltip_ + position classes, the newer ones
+   by data-mana-component. Coloured tooltips (errors, confirmations, brand) keep their colour.
+   .as-link-tooltip is the plugin's own tooltip for links, replacing the system one (styled below). */
+#app-mount :is([class^="tooltip_"]:is([class*=" tooltipTop_"], [class*=" tooltipBottom_"], [class*=" tooltipLeft_"], [class*=" tooltipRight_"], [class*=" tooltipCenter_"]):not([class*=" tooltipRed_"], [class*=" tooltipGreen_"], [class*=" tooltipBrand_"]), [data-mana-component="tooltip"], .as-link-tooltip) {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    isolation: isolate !important;
+    color: var(--text-strong) !important;
+    text-shadow: none !important;
+}
+#app-mount :is([class^="tooltip_"]:is([class*=" tooltipTop_"], [class*=" tooltipBottom_"], [class*=" tooltipLeft_"], [class*=" tooltipRight_"], [class*=" tooltipCenter_"]):not([class*=" tooltipRed_"], [class*=" tooltipGreen_"], [class*=" tooltipBrand_"]), [data-mana-component="tooltip"], .as-link-tooltip) :is([class^="tooltipPointer_"], [class*=" tooltipPointer_"], [class*="caretIcon_"]) {
+    display: none !important;
+}
+/* The plugin's link tooltip: shows a link's address on hover, like the system tooltip it replaces.
+   The plugin places the layer; the tooltip inside gets the wallpaper like the others. */
+#app-mount .as-link-tooltip-layer {
+    position: fixed;
+    z-index: 10000;
+    pointer-events: none;
+}
+#app-mount .as-link-tooltip {
+    max-width: min(480px, calc(100vw - 16px));
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: var(--font-weight-medium, 500);
+    line-height: 18px;
+    word-break: break-all;
+    pointer-events: none;
+}
+/* BasicBackground darkens links in its accent-coloured tooltips */
+#app-mount :is([class^="tooltip_"]:is([class*=" tooltipTop_"], [class*=" tooltipBottom_"], [class*=" tooltipLeft_"], [class*=" tooltipRight_"], [class*=" tooltipCenter_"]):not([class*=" tooltipRed_"], [class*=" tooltipGreen_"], [class*=" tooltipBrand_"]), [data-mana-component="tooltip"], .as-link-tooltip) a {
+    filter: none !important;
+}
+
+/* Settings: left navigation gets no extra tint, matching the right side */
+.sidebar_cR4ic2 {
+    background: transparent !important;
+}
+
+/* Chat date dividers ("5 November 2026"): the label paints its own wallpaper copy with only the
+   theme's 15% tint; use the chat's 40% instead so it matches */
+#app-mount [class^="content_"][class*="content_4TfzT5"]::after,
+#app-mount .content_4TfzT5::after {
+    background-color: rgba(0, 0, 0, 0.40) !important;
+}
+
+/* Emoji/sticker info popups (clicking a sticker or custom emoji): theme default is 35%, match the 40% used by menus and the profile window */
+#app-mount .popoutContainer_j9Vvzj::after,
+#app-mount .reactionTooltip_b49891::after {
+    background-color: rgba(0, 0, 0, 0.40) !important;
+}
+
+/* Message reactions and the add-reaction button: no background so they blend into the chat,
+   with a dark tint only on hover. Your own reactions get a light 15% tint and a thin accent outline so they
+   stay distinguishable. Both class sets Discord ships are covered. */
+#app-mount .reaction_MmKct8,
+#app-mount .reaction_UNkajC,
+#app-mount .reactionBtn_MmKct8,
+#app-mount .reactionBtn_UNkajC {
+    background-color: transparent !important;
+    border: 1px solid transparent !important;
+    border-radius: 8px !important;
+}
+#app-mount .reaction_MmKct8:hover,
+#app-mount .reaction_UNkajC:hover,
+#app-mount .reactionBtn_MmKct8:hover,
+#app-mount .reactionBtn_UNkajC:hover {
+    background-color: rgba(0, 0, 0, 0.30) !important;
+}
+#app-mount .reaction_MmKct8.reactionMe_MmKct8,
+#app-mount .reaction_UNkajC.reactionMe_UNkajC {
+    background-color: rgba(0, 0, 0, 0.15) !important;
+    border-color: rgba(var(--accentcolor_v), 0.6) !important;
+}
+#app-mount .reaction_MmKct8.reactionMe_MmKct8:hover,
+#app-mount .reaction_UNkajC.reactionMe_UNkajC:hover {
+    background-color: rgba(0, 0, 0, 0.30) !important;
+    border-color: rgb(var(--accentcolor_v)) !important;
+}
+
+/* Chat message hover / selected highlight: theme uses 30% when message boxes are off; lighter here */
+.message_SY_P2T.selected_SY_P2T,
+.mouse-mode .message_SY_P2T:hover,
+.mouse-mode.full-motion .message_SY_P2T:hover,
+.mouse-mode .wrapper_oITdBA:hover,
+.mouse-mode.full-motion .wrapper_oITdBA:hover {
+    background-color: rgba(0, 0, 0, 0.15) !important;
+}
+
+/* Server folders: no tint or outline behind closed folders (the mini-icon grid) or behind an
+   expanded folder's group, so both sit directly on the wallpaper. */
+#app-mount .folderPreviewWrapper_RTMSuZ,
+#app-mount .folderGroupBackground_RTMSuZ,
+#app-mount .folderGroupBackground_RTMSuZ.isHovering_RTMSuZ,
+#app-mount .isExpanded_RTMSuZ .folderGroupBackground_RTMSuZ {
+    background-color: transparent !important;
+}
+#app-mount .folderGroupBackground_RTMSuZ {
+    border-color: transparent !important;
+}
+/* Keep Discord's green highlight when dragging a server into an open folder */
+#app-mount .folderGroup_RTMSuZ[data-drop-hovering=true].isExpanded_RTMSuZ .folderGroupBackground_RTMSuZ {
+    background-color: var(--opacity-green-28) !important;
+    border-color: var(--status-positive) !important;
+}
+
+/* Chat bar (message box) and the reply / "say hi" bars stacked above it: theme default is 30% */
+#app-mount .themedBackground_2x8-Qn,
+#app-mount .stackedBars_2x8-Qn,
+.container_gmkdZC .banner_gmkdZC {
+    background: rgba(0, 0, 0, 0.22) !important;
+}
+#app-mount .inlineContainer_2x8-Qn .themedBackground_2x8-Qn {
+    background: transparent !important;
+}
+
+/* No outline or drop shadow around right-click menus, the small user profile popup, the inbox
+   (mentions / for you / unreads) and the BackgroundManager plugin's popup, which reuses the inbox's
+   messagesPopoutWrap class.
+   The theme draws a 1px dark ring plus a soft shadow, and Discord adds its own border/shadow;
+   !important is needed because Discord's popup rule has the same specificity as the theme's. */
+#app-mount .menu_M3qk4j,
+#app-mount .submenu_M3qk4j,
+#app-mount .outer_P1YEjQ.user-profile-popout,
+#app-mount .outer_P1YEjQ.user-profile-popout .inner_P1YEjQ,
+#app-mount .messagesPopoutWrap_6bgemo,
+#app-mount .recentMentionsPopout__95796,
+#app-mount .container_uTMZTY {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Chat search popup (search options, recent searches and suggestions under the search bar):
+   BasicBackground leaves Discord's solid panel here. Draw the wallpaper lined up with the window plus
+   the matching tint, with no outline or drop shadow. */
+#app-mount .container_cbVzxY {
+    background: var(--as-popup-bg) !important;
+    background-attachment: fixed !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Dropdown lists, colour pickers and the reaction pop-up (hovering a reaction): the dropdown's
+   wallpaper copy is lost to the [class*="bar"] rule above (its class list includes
+   scrollbarGutterStable_), BasicBackground doesn't style the newer colour picker, and the reaction
+   pop-up is Discord's solid panel. Draw the pop-up background on a layer behind them (behind
+   the dropdown's wrapper, since the list itself scrolls), with no outline or drop shadow. */
+#app-mount .popout_uFkqU2,
+#app-mount :is(.customColorPicker_kYsWla, .customColorPicker_BorJ2C, [class^="reactionTooltip_"]) {
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+#app-mount .popout_uFkqU2::before,
+#app-mount .popout_uFkqU2::after,
+#app-mount :is(.customColorPicker_kYsWla, .customColorPicker_BorJ2C, [class^="reactionTooltip_"])::after {
+    display: none !important;
+}
+#app-mount :is(.customColorPicker_kYsWla, .customColorPicker_BorJ2C, [class^="reactionTooltip_"]) {
+    position: relative !important;
+    isolation: isolate !important;
+    --as-popup-radius: 4px;
+}
+#app-mount .layer_VVADeK:has(> .popout_uFkqU2) {
+    isolation: isolate !important;
+    --as-popup-radius: 8px;
+}
+#app-mount :is(.customColorPicker_kYsWla, .customColorPicker_BorJ2C, [class^="reactionTooltip_"])::before,
+#app-mount .layer_VVADeK:has(> .popout_uFkqU2)::before {
+    content: "" !important;
+    display: block !important;
+}
+/* Dropdown options: BasicBackground gives every option a 10% tint, which would darken the whole list
+   against its surroundings; keep it for hover/focus and the accent for the selected option only. */
+#app-mount .popout_uFkqU2 .option_uFkqU2:not([aria-selected="true"]):not(:hover):not(.focused_uFkqU2) {
+    background-color: transparent !important;
+}
+
+/* Dialogs opened in User Settings or Server Settings (e.g. Change Password, confirmations, this
+   plugin's settings): BasicBackground draws them with a 35% tint, a dark ring and a shadow, plus
+   Discord's own border. Use the pop-up background instead, with no ring, border or shadow. Settings
+   itself (.modal__F9ieB) and the profile window / quick switcher (styled above) are left alone. */
+#app-mount:has(.modal__F9ieB, .layer_Fd0FEH ~ .layer_Fd0FEH) :is(.root__KoJTP, .container_dvN-MP, .modal_sg1OPw, .bd-modal-root):not(.modal__F9ieB, .noBackground_jCEr5v, [class*="carouselModal"]):not(:has(.user-profile-modal-v2, .quickswitcher_a1DYes)) {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    isolation: isolate !important;
+    --as-popup-radius: var(--custom-border-radius, 8px);
+}
+#app-mount:has(.modal__F9ieB, .layer_Fd0FEH ~ .layer_Fd0FEH) :is(.root__KoJTP, .container_dvN-MP, .modal_sg1OPw, .bd-modal-root):not(.modal__F9ieB, .noBackground_jCEr5v, [class*="carouselModal"]):not(:has(.user-profile-modal-v2, .quickswitcher_a1DYes))::after {
+    background: transparent !important;
+}
+
+/* The wallpaper layer behind dropdowns, colour pickers and dialogs. It's blurred on its own, so the
+   pop-up's text stays sharp, and drawn 3x the blur radius past each edge then clipped back, so the
+   blur doesn't fade out towards the edges. */
+#app-mount :is(.customColorPicker_kYsWla, .customColorPicker_BorJ2C, [class^="reactionTooltip_"])::before,
+#app-mount .layer_VVADeK:has(> .popout_uFkqU2)::before,
+#app-mount:has(.modal__F9ieB, .layer_Fd0FEH ~ .layer_Fd0FEH) :is(.root__KoJTP, .container_dvN-MP, .modal_sg1OPw, .bd-modal-root):not(.modal__F9ieB, .noBackground_jCEr5v, [class*="carouselModal"]):not(:has(.user-profile-modal-v2, .quickswitcher_a1DYes))::before {
+    position: absolute !important;
+    inset: calc(-3 * var(--as-popup-blur)) !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    background: var(--as-popup-bg) !important;
+    background-attachment: fixed !important;
+    filter: var(--as-popup-filter) !important;
+    clip-path: inset(calc(3 * var(--as-popup-blur)) round var(--as-popup-radius, 0px)) !important;
+    border-radius: 0 !important;
+    pointer-events: none !important;
+    z-index: -1 !important;
+}
+/* The dropdown list sits 8px below (or above) its select, inside the wrapper */
+#app-mount .layer_VVADeK:has(> .popout_uFkqU2:not(.popoutPositionTop_uFkqU2))::before {
+    top: calc(8px - 3 * var(--as-popup-blur)) !important;
+}
+#app-mount .layer_VVADeK:has(> .popout_uFkqU2.popoutPositionTop_uFkqU2)::before {
+    bottom: calc(8px - 3 * var(--as-popup-blur)) !important;
+}
+
+/* Server name dropdown and chat search popup: no open animation, so they pop up instantly like
+   right-click menus. Discord zooms or slides them in (.scale_ / .translate_ / .fade_ popout
+   animators), which briefly throws the aligned wallpaper copy off. */
+.full-motion :is(.scale_98D4cN, .translate_98D4cN):has(#guild-header-popout, .container_cbVzxY),
+.fade_98D4cN:has(#guild-header-popout, .container_cbVzxY) {
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+}

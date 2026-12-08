@@ -1,8 +1,8 @@
 /**
- * @name Absolute Seamlessness
+ * @name Seamless Dark Theme
  * @author Someone
- * @version 1.2.0
- * @description Companion to the Absolute Seamlessness theme. Keeps right-click menu and tooltip backgrounds lined up with your wallpaper, shows link addresses in a matching tooltip instead of the system one, and lets you choose the text colours (click the cog).
+ * @version 1.3.0
+ * @description Companion to the Seamless Dark Theme. Keeps right-click menu and tooltip backgrounds lined up with your wallpaper, shows link addresses in a matching tooltip instead of the system one, and lets you choose the text colours (click the cog).
  * @source https://github.com/kmkm2op/absolute-seamlessness
  * @website https://github.com/kmkm2op/absolute-seamlessness
  */
@@ -11,7 +11,10 @@
  * Copyright (C) 2026 Someone. Licensed under the GNU General Public License v2.0; see LICENSE in the repository.
  */
 
-const PLUGIN = "AbsoluteSeamlessness";
+const PLUGIN = "SeamlessDarkTheme";
+// Before the rename to Seamless Dark Theme: the old plugin/theme name and the plugin's data file
+const OLD_NAME = "Absolute Seamlessness";
+const OLD_DATA = "AbsoluteSeamlessness";
 const COLOR_STYLE = `${PLUGIN}-text-colors`;
 // Right-click menus, plus neutral tooltips (older ones by their tooltip_ + position classes, newer ones
 // by data-mana-component; red/green/brand tooltips keep their colour, so aren't tracked).
@@ -88,8 +91,9 @@ const normalizeHex = value => {
     return /^#[0-9a-f]{6}$/.test(hex) ? hex : null;
 };
 
-module.exports = class AbsoluteSeamlessness {
+module.exports = class SeamlessDarkTheme {
     start() {
+        this.migrateFromOldName();
         this.applyTextColors();
         this.startMenuAlign();
         this.startLinkTooltips();
@@ -99,6 +103,29 @@ module.exports = class AbsoluteSeamlessness {
         BdApi.DOM.removeStyle(COLOR_STYLE);
         this.stopMenuAlign();
         this.stopLinkTooltips();
+    }
+
+    // ---- Rename from Absolute Seamlessness ----------------------------------------------------
+    // Carry over saved text colours, and turn off the old plugin (both running would show every link
+    // tooltip twice) and the old theme if this one is on.
+
+    migrateFromOldName() {
+        if (BdApi.Data.load(PLUGIN, "textColors") == null) {
+            const old = BdApi.Data.load(OLD_DATA, "textColors");
+            if (old && typeof old === "object") BdApi.Data.save(PLUGIN, "textColors", old);
+        }
+        const turnedOff = [];
+        if (BdApi.Plugins.isEnabled(OLD_NAME)) {
+            BdApi.Plugins.disable(OLD_NAME);
+            turnedOff.push("plugin");
+        }
+        if (BdApi.Themes.isEnabled(OLD_NAME) && BdApi.Themes.isEnabled("Seamless Dark Theme")) {
+            BdApi.Themes.disable(OLD_NAME);
+            turnedOff.push("theme");
+        }
+        if (turnedOff.length) {
+            BdApi.UI.showToast(`Turned off the old Absolute Seamlessness ${turnedOff.join(" and ")}. You can delete the old file${turnedOff.length > 1 ? "s" : ""}.`, {type: "info", timeout: 8000});
+        }
     }
 
     // ---- Text colours ------------------------------------------------------------------------

@@ -1,8 +1,8 @@
 /**
- * @name Absolute Seamlessness
+ * @name Seamless Dark Theme
  * @author Someone
- * @version 1.0.0
- * @description Your wallpaper behind all of Discord, with menus, popups and profiles that blend into it instead of sitting in boxes. Install the Absolute Seamlessness plugin too, for menu alignment and text colour settings.
+ * @version 1.1.0
+ * @description Your wallpaper behind all of Discord, with menus, popups and profiles that blend into it instead of sitting in boxes. Install the Seamless Dark Theme plugin too, for menu alignment and text colour settings.
  * @source https://github.com/kmkm2op/absolute-seamlessness
  * @website https://github.com/kmkm2op/absolute-seamlessness
  */
@@ -10,17 +10,17 @@
 /*
  * Based on BasicBackground by DevilBro (Mirco Wittrien), https://github.com/mwittrien/BetterDiscordAddons
  * BasicBackground: Copyright (C) 2016-2025 Mirco Wittrien.
- * Absolute Seamlessness: Copyright (C) 2026 Someone. Modified from BasicBackground's theme file:
- * new name and settings, plus the extra rules loaded from AbsoluteSeamlessness.css below.
+ * Seamless Dark Theme (formerly Absolute Seamlessness): Copyright (C) 2026 Someone. Modified from
+ * BasicBackground's theme file: new name and settings, plus the extra rules loaded from SeamlessDarkTheme.css below.
  * Licensed under the GNU General Public License v2.0; see LICENSE in the repository.
  *
- * Text colours: easiest to change in the Absolute Seamlessness plugin's settings (Settings > Plugins > cog).
+ * Text colours: easiest to change in the Seamless Dark Theme plugin's settings (Settings > Plugins > cog).
  * Everything else: edit the values in :root below. Leave the two @import lines alone; the second one
  * loads this theme's rules from GitHub, so fixes arrive automatically.
  */
 
 @import url(https://mwittrien.github.io/BetterDiscordAddons/Themes/BasicBackground/BasicBackground.css);
-@import url(https://kmkm2op.github.io/absolute-seamlessness/AbsoluteSeamlessness.css);
+@import url(https://kmkm2op.github.io/absolute-seamlessness/SeamlessDarkTheme.css);
 
 :root {
 	--transparencycolor:		0, 0, 0;			/* default: 0, 0, 0															*/
