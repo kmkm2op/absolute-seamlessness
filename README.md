@@ -9,7 +9,7 @@ Built on [BasicBackground](https://github.com/mwittrien/BetterDiscordAddons/tree
 | | What it does | Where to get it |
 |---|---|---|
 | **Seamless Dark Theme** theme | The look itself | [`SeamlessDarkTheme.theme.css`](https://raw.githubusercontent.com/kmkm2op/absolute-seamlessness/main/SeamlessDarkTheme.theme.css) |
-| **Seamless Dark Theme** plugin | Lines up the wallpaper inside right-click menus and tooltips, shows link addresses in a matching tooltip, and adds text colour settings | [`SeamlessDarkTheme.plugin.js`](https://raw.githubusercontent.com/kmkm2op/absolute-seamlessness/main/SeamlessDarkTheme.plugin.js) |
+| **Seamless Dark Theme** plugin | Lines up the wallpaper inside right-click menus and tooltips, including any highlight or tint they cover, shows link addresses in a matching tooltip, and adds text colour settings | [`SeamlessDarkTheme.plugin.js`](https://raw.githubusercontent.com/kmkm2op/absolute-seamlessness/main/SeamlessDarkTheme.plugin.js) |
 | **BackgroundManager** plugin (by Naru-kami) | Lets you pick your own wallpaper image | [BackgroundManager-plugin](https://github.com/Naru-kami/BackgroundManager-plugin) |
 
 ## Install

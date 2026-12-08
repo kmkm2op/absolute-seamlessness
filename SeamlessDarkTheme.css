@@ -270,6 +270,13 @@
     pointer-events: none !important;
     z-index: -1 !important;
 }
+/* With the plugin: instead of one even tint, the tints of whatever the pop-up covers (a hover highlight,
+   the chat bar, ...), which the plugin finds and passes in as an SVG (--as-under), over the wallpaper */
+.menu_M3qk4j[style*="--as-under"]::before,
+.submenu_M3qk4j[style*="--as-under"]::before,
+#app-mount :is([class^="tooltip_"]:is([class*=" tooltipTop_"], [class*=" tooltipBottom_"], [class*=" tooltipLeft_"], [class*=" tooltipRight_"], [class*=" tooltipCenter_"]):not([class*=" tooltipRed_"], [class*=" tooltipGreen_"], [class*=" tooltipBrand_"]), [data-mana-component="tooltip"], .as-link-tooltip)[style*="--as-under"]::before {
+    background: var(--as-under) 0 0 / 100% 100% no-repeat, var(--popout_v) var(--popoutposition_v)/var(--popoutsize_v) !important;
+}
 .menu_M3qk4j::after,
 .submenu_M3qk4j::after,
 [class*="submenuPaddingContainer_"] .scroller_M3qk4j::before,

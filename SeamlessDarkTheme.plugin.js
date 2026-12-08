@@ -1,8 +1,8 @@
 /**
  * @name Seamless Dark Theme
  * @author Someone
- * @version 1.3.0
- * @description Companion to the Seamless Dark Theme. Keeps right-click menu and tooltip backgrounds lined up with your wallpaper, shows link addresses in a matching tooltip instead of the system one, and lets you choose the text colours (click the cog).
+ * @version 1.4.0
+ * @description Companion to the Seamless Dark Theme. Keeps right-click menu and tooltip backgrounds lined up with your wallpaper and with whatever they cover (hover highlights and other tints), shows link addresses in a matching tooltip instead of the system one, and lets you choose the text colours (click the cog).
  * @source https://github.com/kmkm2op/absolute-seamlessness
  * @website https://github.com/kmkm2op/absolute-seamlessness
  */
@@ -71,6 +71,66 @@ const TEXT_COLORS = [
 ];
 
 // Quick picks shown under each colour: whites/greys plus soft tints that stay readable on wallpaper.
+// Background under pop-ups (see scanUnder)
+const UNDER_VAR = "--as-under";
+const UNDER_MARGIN = 32;        // px scanned around a pop-up, enough for the edge of a blurred copy
+const UNDER_INTERVAL = 100;     // ms between rescans while things under a pop-up keep changing
+const UNDER_MAX_SHAPES = 300;
+const UNDER_SKIP = new Set(["SCRIPT", "STYLE", "LINK", "META", "svg", "IMG", "VIDEO", "CANVAS", "IFRAME", "INPUT", "TEXTAREA", "SELECT", "BR", "HR", "PICTURE", "OBJECT", "EMBED"]);
+const COLOR_RE = /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+)(%?))?\s*\)/;
+
+const parseColor = value => {
+    const m = COLOR_RE.exec(value);
+    if (!m) return null;
+    const a = m[4] === undefined ? 1 : m[5] ? +m[4] / 100 : +m[4];
+    return {r: +m[1], g: +m[2], b: +m[3], a};
+};
+// Splits a computed list such as background-image at its top-level commas
+const splitList = value => {
+    const out = [];
+    let depth = 0, start = 0;
+    for (let i = 0; i < value.length; i++) {
+        const c = value[i];
+        if (c === "(") depth++;
+        else if (c === ")") depth--;
+        else if (c === "," && !depth) {
+            out.push(value.slice(start, i).trim());
+            start = i + 1;
+        }
+    }
+    out.push(value.slice(start).trim());
+    return out;
+};
+// A gradient that's one colour throughout (how tints are often drawn), as that colour
+const uniformGradient = layer => {
+    if (!/^(repeating-)?(linear|radial|conic)-gradient\(/.test(layer) || /(lab|lch|hsl|hwb|color|color-mix)\(/.test(layer)) return null;
+    const colors = layer.match(/rgba?\([^)]*\)/g);
+    return colors && colors.every(c => c === colors[0]) ? parseColor(colors[0]) : null;
+};
+// Corner radii in px, [x, y] per corner from top left clockwise, shrunk like CSS does when they don't fit
+const cornerRadii = (style, w, h) => {
+    const corners = ["TopLeft", "TopRight", "BottomRight", "BottomLeft"].map(name => {
+        const parts = style[`border${name}Radius`].split(" ");
+        const size = (part, length) => part.endsWith("%") ? parseFloat(part) / 100 * length : parseFloat(part) || 0;
+        return [size(parts[0], w), size(parts[1] ?? parts[0], h)];
+    });
+    const fit = (length, sum) => sum > 0 ? length / sum : Infinity;
+    const f = Math.min(1, fit(w, corners[0][0] + corners[1][0]), fit(w, corners[3][0] + corners[2][0]), fit(h, corners[0][1] + corners[3][1]), fit(h, corners[1][1] + corners[2][1]));
+    return corners.map(([x, y]) => [x * f, y * f]);
+};
+const num = v => Math.round(v * 100) / 100;
+const svgShape = (q, radii, attrs) => {
+    if (!radii || radii.every(([x, y]) => x < 0.5 || y < 0.5)) {
+        return `<rect x="${num(q.l)}" y="${num(q.t)}" width="${num(q.r - q.l)}" height="${num(q.b - q.t)}" ${attrs}/>`;
+    }
+    const [tl, tr, br, bl] = radii;
+    const d = `M${num(q.l + tl[0])} ${num(q.t)}H${num(q.r - tr[0])}A${num(tr[0])} ${num(tr[1])} 0 0 1 ${num(q.r)} ${num(q.t + tr[1])}`
+        + `V${num(q.b - br[1])}A${num(br[0])} ${num(br[1])} 0 0 1 ${num(q.r - br[0])} ${num(q.b)}`
+        + `H${num(q.l + bl[0])}A${num(bl[0])} ${num(bl[1])} 0 0 1 ${num(q.l)} ${num(q.b - bl[1])}`
+        + `V${num(q.t + tl[1])}A${num(tl[0])} ${num(tl[1])} 0 0 1 ${num(q.l + tl[0])} ${num(q.t)}Z`;
+    return `<path d="${d}" ${attrs}/>`;
+};
+
 // How long to hover a link before its address shows, like the system tooltip it replaces
 const LINK_TOOLTIP_DELAY = 500;
 
@@ -272,6 +332,7 @@ module.exports = class SeamlessDarkTheme {
         const rect = tooltip.getBoundingClientRect();
         tooltip.style.setProperty("--bd-menu-x", `${rect.left}px`);
         tooltip.style.setProperty("--bd-menu-y", `${rect.top}px`);
+        this.applyUnder(tooltip, rect, new Set());
         layer.style.visibility = "";
         this.linkLayer = layer;
     }
@@ -297,6 +358,9 @@ module.exports = class SeamlessDarkTheme {
 
     startMenuAlign() {
         this.frame = 0;
+        this.under = new WeakMap();
+        this.underDirty = false;
+        this.underTime = 0;
         this.layers = new Set(document.querySelectorAll(LAYER_SELECTOR));
         // Measure straight away (before the browser paints a newly opened menu), then keep tracking.
         // Menus and tooltips only appear inside those layers, so changes anywhere else in the app
@@ -329,8 +393,9 @@ module.exports = class SeamlessDarkTheme {
         cancelAnimationFrame(this.frame);
         this.frame = 0;
         this.observer?.disconnect();
+        this.watchUnder(false);
         for (const menu of document.querySelectorAll(MENU_SELECTOR)) {
-            for (const name of MENU_VARS) menu.style.removeProperty(name);
+            for (const name of [...MENU_VARS, UNDER_VAR]) menu.style.removeProperty(name);
         }
     }
 
@@ -355,6 +420,12 @@ module.exports = class SeamlessDarkTheme {
             }
             for (const menu of layer.querySelectorAll(MENU_SELECTOR)) menus.add(menu);
         }
+        const now = performance.now();
+        const rescan = this.underDirty && now - this.underTime >= UNDER_INTERVAL;
+        if (rescan) {
+            this.underDirty = false;
+            this.underTime = now;
+        }
         for (const menu of menus) {
             const rect = menu.getBoundingClientRect();
             // Rendered size vs layout size = current scale from any transform
@@ -370,7 +441,175 @@ module.exports = class SeamlessDarkTheme {
             for (const [name, value] of Object.entries(values)) {
                 if (menu.style.getPropertyValue(name) !== value) menu.style.setProperty(name, value);
             }
+            // Rescan what's under it when it opens, moves past the scanned area, or something changed
+            const scanned = this.under.get(menu);
+            const moved = !scanned || rect.left < scanned.l || rect.top < scanned.t || rect.right > scanned.r || rect.bottom > scanned.b;
+            if ((moved || rescan) && rect.width > 0 && rect.height > 0) this.applyUnder(menu, rect, menus);
         }
+        this.watchUnder(menus.size > 0);
         return menus.size > 0;
+    }
+
+    // ---- Background under pop-ups --------------------------------------------------------------
+    // A pop-up's wallpaper copy otherwise gets one even tint, so it doesn't match where it covers a
+    // hover highlight, the chat bar, an embed and so on. Find the translucent backgrounds under it and
+    // the wallpaper copies that hide what's beneath them (e.g. Server Settings), and paint the same tints,
+    // in the same shapes and order, into an SVG the theme draws over the pop-up's wallpaper (--as-under).
+
+    applyUnder(target, rect, popups) {
+        let value = null;
+        try {
+            value = this.scanUnder(target, rect, popups);
+        }
+        catch (error) {
+            console.error(`[${PLUGIN}] Couldn't read the background under a pop-up`, error);
+        }
+        if (value === null) target.style.removeProperty(UNDER_VAR);
+        else if (target.style.getPropertyValue(UNDER_VAR) !== value) target.style.setProperty(UNDER_VAR, value);
+        // Small moves (e.g. an open animation) stay inside the scanned margin and need no rescan
+        const slack = UNDER_MARGIN / 2;
+        this.under?.set(target, {l: rect.left - slack, t: rect.top - slack, r: rect.right + slack, b: rect.bottom + slack});
+    }
+
+    // While a pop-up is open, note changes that can alter what's under it: hover (which the theme
+    // tints), class changes such as a message being selected, and scrolling.
+    watchUnder(on) {
+        if (on === Boolean(this.underObserver)) return;
+        if (on) {
+            const inPopup = node => {
+                const el = node?.nodeType === 1 ? node : node?.parentElement;
+                return Boolean(el?.closest(`${MENU_SELECTOR}, .as-link-tooltip`));
+            };
+            this.underObserver = new MutationObserver(records => {
+                if (records.some(record => !inPopup(record.target))) this.underDirty = true;
+            });
+            this.underObserver.observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["class"]});
+            this.onUnderChange = event => {
+                if (!inPopup(event.target)) this.underDirty = true;
+            };
+            for (const type of ["mouseover", "mouseout", "scroll"]) document.addEventListener(type, this.onUnderChange, {capture: true, passive: true});
+            window.addEventListener("resize", this.onUnderChange);
+        }
+        else {
+            this.underObserver.disconnect();
+            this.underObserver = null;
+            for (const type of ["mouseover", "mouseout", "scroll"]) document.removeEventListener(type, this.onUnderChange, {capture: true});
+            window.removeEventListener("resize", this.onUnderChange);
+        }
+    }
+
+    // Walks the page in paint order (roughly: document order, with ::before/::after where they paint),
+    // looking only at what overlaps the pop-up, and stops at the pop-up itself. Returns the SVG as a CSS
+    // url(), or "none" when nothing under it is tinted.
+    scanUnder(target, rect, popups) {
+        const W = innerWidth, H = innerHeight;
+        const viewport = {l: 0, t: 0, r: W, b: H};
+        const region = {l: rect.left - UNDER_MARGIN, t: rect.top - UNDER_MARGIN, r: rect.right + UNDER_MARGIN, b: rect.bottom + UNDER_MARGIN};
+        const clipTo = (a, b) => ({l: Math.max(a.l, b.l), t: Math.max(a.t, b.t), r: Math.min(a.r, b.r), b: Math.min(a.b, b.b)});
+        const overlaps = q => q.l < region.r && q.r > region.l && q.t < region.b && q.b > region.t;
+        let body = "", defs = "", masks = 0, shapes = 0, stopped = false;
+
+        // One element's (or pseudo-element's) backgrounds: its colour, then its image layers bottom up
+        const paint = (style, boxes, clip, opacity) => {
+            const parts = [];
+            const color = parseColor(style.backgroundColor);
+            // Translucent colours are tints; solid ones are buttons, badges and the like, left out
+            if (color && color.a > 0 && color.a < 0.9) parts.push(color);
+            if (style.backgroundImage !== "none") {
+                const layers = splitList(style.backgroundImage);
+                const attachments = splitList(style.backgroundAttachment);
+                for (let i = layers.length - 1; i >= 0; i--) {
+                    if (layers[i].startsWith("url(")) {
+                        // Wallpaper copies are all fixed to the screen; one hides everything under it
+                        if ((attachments[i % attachments.length] === "fixed" || style.position === "fixed") && opacity > 0.99) parts.push("reset");
+                    }
+                    else {
+                        const tint = uniformGradient(layers[i]);
+                        if (tint && tint.a > 0 && tint.a < 0.9) parts.push(tint);
+                    }
+                }
+            }
+            if (!parts.length) return;
+            for (const box of boxes) {
+                const q = clipTo(box, clip);
+                if (q.r - q.l < 2 || q.b - q.t < 2 || !overlaps(q)) continue;
+                // Rounded corners, unless an edge was cut off by a scroller
+                const whole = box.round && q.l === box.l && q.t === box.t && q.r === box.r && q.b === box.b;
+                const radii = whole ? cornerRadii(style, q.r - q.l, q.b - q.t) : null;
+                for (const part of parts) {
+                    if (part === "reset") {
+                        if (q.l <= region.l && q.t <= region.t && q.r >= region.r && q.b >= region.b) body = "";
+                        else if (body) {
+                            const id = `as-m${masks++}`;
+                            defs += `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/>${svgShape(q, radii, 'fill="#000"')}</mask>`;
+                            body = `<g mask="url(#${id})">${body}</g>`;
+                        }
+                    }
+                    else if (shapes < UNDER_MAX_SHAPES) {
+                        body += svgShape(q, radii, `fill="rgb(${part.r},${part.g},${part.b})" fill-opacity="${+(part.a * opacity).toFixed(4)}"`);
+                        shapes++;
+                    }
+                }
+            }
+        };
+
+        const walk = (el, clip, opacity) => {
+            if (el === target) {
+                stopped = true;
+                return;
+            }
+            if (UNDER_SKIP.has(el.tagName)) return;
+            // Other pop-ups are left out entirely, so overlapping ones (e.g. a submenu) show the same thing
+            const otherPopup = popups.has(el);
+            if (otherPopup && !el.contains(target)) return;
+            const box = el.getBoundingClientRect();
+            const sized = box.width > 0 && box.height > 0;
+            const q = {l: box.left, t: box.top, r: box.right, b: box.bottom, round: true};
+            if (sized && !overlaps(clipTo(q, clip)) && !el.contains(target)) return;
+            const style = getComputedStyle(el);
+            if (style.display === "none") return;
+            const own = parseFloat(style.opacity);
+            const op = opacity * (Number.isNaN(own) ? 1 : own);
+            if (op < 0.01) return;
+
+            const pseudo = which => {
+                if (!sized || otherPopup) return null;
+                const s = getComputedStyle(el, which);
+                const generated = s.content !== "none" && s.content !== "normal" && s.display !== "none" && s.visibility === "visible";
+                // Only background layers (positioned over the element), not inline icons or text
+                return generated && (s.position === "absolute" || s.position === "fixed") ? s : null;
+            };
+            const before = pseudo("::before");
+            const after = pseudo("::after");
+            const paintPseudo = s => {
+                const fixed = s.position === "fixed";
+                paint(s, [fixed ? {...viewport, round: true} : q], fixed ? viewport : clip, op * (parseFloat(s.opacity) || 0));
+            };
+            const negative = s => s && parseInt(s.zIndex, 10) < 0;
+            // Negative z-index pseudo-elements paint below the element's own background unless the
+            // element starts its own stacking context
+            const stacking = (style.zIndex !== "auto" && style.position !== "static") || own < 1 || style.transform !== "none" || style.isolation === "isolate" || style.filter !== "none";
+            const early = [before, after].filter(negative);
+            if (!stacking) early.forEach(paintPseudo);
+            if (sized && !otherPopup && style.visibility === "visible") {
+                const boxes = style.display === "inline" ? [...el.getClientRects()].map(r => ({l: r.left, t: r.top, r: r.right, b: r.bottom})) : [q];
+                paint(style, boxes, clip, op);
+            }
+            if (stacking) early.forEach(paintPseudo);
+            if (before && !negative(before)) paintPseudo(before);
+
+            let childClip = style.position === "fixed" ? viewport : clip;
+            if (sized && (style.overflowX !== "visible" || style.overflowY !== "visible")) childClip = clipTo(q, childClip);
+            for (const child of el.children) {
+                walk(child, childClip, op);
+                if (stopped) return;
+            }
+            if (after && !negative(after)) paintPseudo(after);
+        };
+        walk(document.body, viewport, 1);
+
+        if (!body) return "none";
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs>${defs}</defs>${body}</svg>`;
+        return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
     }
 };
