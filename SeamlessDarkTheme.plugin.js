@@ -1,7 +1,7 @@
 /**
  * @name Seamless Dark Theme
  * @author Someone
- * @version 1.4.0
+ * @version 1.4.1
  * @description Companion to the Seamless Dark Theme. Keeps right-click menu and tooltip backgrounds lined up with your wallpaper and with whatever they cover (hover highlights and other tints), shows link addresses in a matching tooltip instead of the system one, and lets you choose the text colours (click the cog).
  * @source https://github.com/kmkm2op/absolute-seamlessness
  * @website https://github.com/kmkm2op/absolute-seamlessness
@@ -25,6 +25,13 @@ const MENU_SELECTOR = [
     '[data-mana-component="tooltip"]'
 ].join(", ");
 const MENU_VARS = ["--bd-menu-x", "--bd-menu-y", "--bd-menu-sx", "--bd-menu-sy"];
+// Pop-ups whose wallpaper the theme fixes to the screen, so they only need what's under them: the
+// reaction pop-up (hovering a reaction), colour pickers, and the wrapper around dropdown lists.
+const LAYERED_SELECTOR = [
+    '[class^="reactionTooltip_"]',
+    '[class^="customColorPicker_"]',
+    '[class^="layer_"]:has(> [class^="popout_"][role="listbox"])'
+].join(", ");
 // Discord renders pop-ups into its layer containers, and right-click menus and the newer tooltips
 // into floating layers ([data-popover-layer], inside #popover-portal or a modal's own portal target).
 const LAYER_SELECTOR = '[class^="layerContainer_"], [class*=" layerContainer_"], #popover-portal, [data-popover-layer]';
@@ -397,6 +404,7 @@ module.exports = class SeamlessDarkTheme {
         for (const menu of document.querySelectorAll(MENU_SELECTOR)) {
             for (const name of [...MENU_VARS, UNDER_VAR]) menu.style.removeProperty(name);
         }
+        for (const popup of document.querySelectorAll(LAYERED_SELECTOR)) popup.style.removeProperty(UNDER_VAR);
     }
 
     // Menus and tooltips can keep moving after they appear without any DOM change to trigger an
@@ -411,15 +419,18 @@ module.exports = class SeamlessDarkTheme {
     }
 
     updateMenus() {
-        // A Set, since a floating layer and the portal it's in can both be tracked
+        // Sets, since a floating layer and the portal it's in can both be tracked
         const menus = new Set();
+        const layered = new Set();
         for (const layer of this.layers) {
             if (!layer.isConnected) {
                 this.layers.delete(layer);
                 continue;
             }
             for (const menu of layer.querySelectorAll(MENU_SELECTOR)) menus.add(menu);
+            for (const popup of layer.querySelectorAll(LAYERED_SELECTOR)) layered.add(popup);
         }
+        const popups = new Set([...menus, ...layered]);
         const now = performance.now();
         const rescan = this.underDirty && now - this.underTime >= UNDER_INTERVAL;
         if (rescan) {
@@ -444,10 +455,16 @@ module.exports = class SeamlessDarkTheme {
             // Rescan what's under it when it opens, moves past the scanned area, or something changed
             const scanned = this.under.get(menu);
             const moved = !scanned || rect.left < scanned.l || rect.top < scanned.t || rect.right > scanned.r || rect.bottom > scanned.b;
-            if ((moved || rescan) && rect.width > 0 && rect.height > 0) this.applyUnder(menu, rect, menus);
+            if ((moved || rescan) && rect.width > 0 && rect.height > 0) this.applyUnder(menu, rect, popups);
         }
-        this.watchUnder(menus.size > 0);
-        return menus.size > 0;
+        for (const popup of layered) {
+            const rect = popup.getBoundingClientRect();
+            const scanned = this.under.get(popup);
+            const moved = !scanned || rect.left < scanned.l || rect.top < scanned.t || rect.right > scanned.r || rect.bottom > scanned.b;
+            if ((moved || rescan) && rect.width > 0 && rect.height > 0) this.applyUnder(popup, rect, popups);
+        }
+        this.watchUnder(popups.size > 0);
+        return popups.size > 0;
     }
 
     // ---- Background under pop-ups --------------------------------------------------------------
@@ -478,7 +495,7 @@ module.exports = class SeamlessDarkTheme {
         if (on) {
             const inPopup = node => {
                 const el = node?.nodeType === 1 ? node : node?.parentElement;
-                return Boolean(el?.closest(`${MENU_SELECTOR}, .as-link-tooltip`));
+                return Boolean(el?.closest(`${MENU_SELECTOR}, ${LAYERED_SELECTOR}, .as-link-tooltip`));
             };
             this.underObserver = new MutationObserver(records => {
                 if (records.some(record => !inPopup(record.target))) this.underDirty = true;

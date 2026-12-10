@@ -504,6 +504,13 @@
     pointer-events: none !important;
     z-index: -1 !important;
 }
+/* With the plugin: the tints of whatever the pop-up covers (e.g. the highlight on the message under a
+   reaction's pop-up), as for menus above, drawn fixed to the screen like the wallpaper (--as-under) */
+#app-mount :is(.customColorPicker_kYsWla, .customColorPicker_BorJ2C, [class^="reactionTooltip_"])[style*="--as-under"]::before,
+#app-mount .layer_VVADeK[style*="--as-under"]:has(> .popout_uFkqU2)::before {
+    background: var(--as-under) 0 0 / 100% 100% no-repeat, var(--popout_v) var(--popoutposition_v)/var(--popoutsize_v) !important;
+    background-attachment: fixed !important;
+}
 /* The dropdown list sits 8px below (or above) its select, inside the wrapper */
 #app-mount .layer_VVADeK:has(> .popout_uFkqU2:not(.popoutPositionTop_uFkqU2))::before {
     top: calc(8px - 3 * var(--as-popup-blur)) !important;
